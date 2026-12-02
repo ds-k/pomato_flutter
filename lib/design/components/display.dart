@@ -187,6 +187,7 @@ class PEmptyState extends StatelessWidget {
     this.description,
     this.icon = Icons.inbox_outlined,
     this.mood = PomatoMood.happy,
+    this.pose,
     this.action,
   });
 
@@ -194,10 +195,14 @@ class PEmptyState extends StatelessWidget {
   final String? description;
   final IconData icon;
   final PomatoMood mood;
+
+  /// 지정하지 않으면 표정에 맞춰 손 흔들기/가만히
+  final PomatoPose? pose;
   final Widget? action;
 
   @override
   Widget build(BuildContext context) {
+    final resting = pose == PomatoPose.rest;
     final p = context.p;
     return Center(
       child: Padding(
@@ -206,38 +211,42 @@ class PEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              width: 120,
-              height: 104,
+              width: resting ? 150 : 120,
+              height: resting ? 82 : 104,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
                   Positioned(
-                    left: 12,
-                    top: 0,
+                    left: resting ? 15 : 12,
+                    top: resting ? -44 : 0,
                     child: PMascot(
-                      size: 96,
+                      size: resting ? 120 : 96,
                       mood: mood,
-                      pose: mood == PomatoMood.sad || mood == PomatoMood.sleepy
-                          ? PomatoPose.idle
-                          : PomatoPose.wave,
+                      pose:
+                          pose ??
+                          (mood == PomatoMood.sad || mood == PomatoMood.sleepy
+                              ? PomatoPose.idle
+                              : PomatoPose.wave),
                       animate: true,
                     ),
                   ),
-                  Positioned(
-                    right: 0,
-                    bottom: 4,
-                    child: Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: p.bgElevated,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: p.separator),
-                        boxShadow: PEdge.shadow(PEdge.neutral(p), depth: 2),
+                  // 쉬는 포즈는 몸이 옆으로 퍼지므로 배지를 생략
+                  if (!resting)
+                    Positioned(
+                      right: 0,
+                      bottom: 4,
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: p.bgElevated,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: p.separator),
+                          boxShadow: PEdge.shadow(PEdge.neutral(p), depth: 2),
+                        ),
+                        child: Icon(icon, size: 19, color: p.fg),
                       ),
-                      child: Icon(icon, size: 19, color: p.fg),
                     ),
-                  ),
                 ],
               ),
             ),

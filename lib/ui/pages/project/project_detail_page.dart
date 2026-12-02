@@ -571,6 +571,14 @@ class _Hero extends StatelessWidget {
     ProjectStatus.cancelled => PomatoMood.sleepy,
   };
 
+  // 모집중: 손 흔들며 환영 / 진행중: 헤드폰 끼고 작업 / 완료: 만세 / 마감: 엎드려 쉬기
+  PomatoPose get _pose => switch (project.status) {
+    ProjectStatus.open => PomatoPose.wave,
+    ProjectStatus.inProgress => PomatoPose.idle,
+    ProjectStatus.completed => PomatoPose.cheer,
+    ProjectStatus.cancelled => PomatoPose.rest,
+  };
+
   @override
   Widget build(BuildContext context) {
     final c = project.category;
@@ -627,6 +635,10 @@ class _Hero extends StatelessWidget {
             child: PMascot(
               size: 84,
               mood: _mood,
+              pose: _pose,
+              prop: project.status == ProjectStatus.inProgress
+                  ? PomatoProp.headphones
+                  : PomatoProp.none,
               animate: true,
               semanticLabel: '포마토 (${project.status.label})',
             ),

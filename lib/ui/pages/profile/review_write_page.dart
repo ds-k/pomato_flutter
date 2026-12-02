@@ -27,6 +27,14 @@ class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
   bool _saving = false;
 
   static const _labels = ['', '별로예요', '아쉬워요', '괜찮아요', '좋아요', '최고예요!'];
+  static const _moods = [
+    PomatoMood.wow,
+    PomatoMood.sad,
+    PomatoMood.sleepy,
+    PomatoMood.happy,
+    PomatoMood.wink,
+    PomatoMood.love,
+  ];
 
   @override
   void dispose() {
@@ -76,11 +84,53 @@ class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
           h: 20,
           top: 12,
           children: [
+            // 별점에 따라 포마토가 실시간으로 반응한다 (무드 선택처럼)
             Center(
-              child: PAvatar(
-                imageUrl: t.profileImage,
-                name: t.nickname,
-                size: 72,
+              child: SizedBox(
+                height: 128,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    AnimatedSwitcher(
+                      duration: PMotion.slow,
+                      switchInCurve: Curves.elasticOut,
+                      transitionBuilder: (c, a) => ScaleTransition(
+                        scale: Tween(begin: 0.75, end: 1.0).animate(a),
+                        child: c,
+                      ),
+                      child: PMascot(
+                        key: ValueKey(_rating),
+                        size: 120,
+                        mood: _moods[_rating],
+                        pose: _rating >= 5
+                            ? PomatoPose.cheer
+                            : (_rating == 0
+                                  ? PomatoPose.wave
+                                  : PomatoPose.idle),
+                        animate: true,
+                        semanticLabel:
+                            '포마토 반응: ${_labels[_rating].isEmpty ? '기다리는 중' : _labels[_rating]}',
+                      ),
+                    ),
+                    Positioned(
+                      right: -38,
+                      bottom: 6,
+                      child: Container(
+                        padding: const EdgeInsets.all(2.5),
+                        decoration: BoxDecoration(
+                          color: p.bg,
+                          shape: BoxShape.circle,
+                        ),
+                        child: PAvatar(
+                          imageUrl: t.profileImage,
+                          name: t.nickname,
+                          size: 36,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 16),

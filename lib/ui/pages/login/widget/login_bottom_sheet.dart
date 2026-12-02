@@ -13,6 +13,7 @@ Future<void> showLoginBottomSheet(BuildContext context) {
   final fromLoginPage = ModalRoute.of(context)?.isFirst ?? false;
   return showPSheet(
     context,
+    peek: PomatoMood.wink,
     builder: (_) => LoginBottomSheet(goHomeOnSuccess: fromLoginPage),
   );
 }

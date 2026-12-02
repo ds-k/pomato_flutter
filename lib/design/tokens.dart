@@ -25,6 +25,11 @@ abstract final class PScale {
   static const pink = Color(0xFFFF2D55);
   static const teal = Color(0xFF30B0C7);
   static const indigo = Color(0xFF5856D6);
+
+  // 캐릭터 카드 액센트 (포마토의 제안 등)
+  static const lavender50 = Color(0xFFF1E8FF);
+  static const lavender = Color(0xFFB07CFF);
+  static const lavender700 = Color(0xFF5B2FC9);
 }
 
 /// 라이트/다크에 따라 바뀌는 시맨틱 토큰

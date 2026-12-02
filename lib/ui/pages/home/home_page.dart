@@ -5,6 +5,7 @@ import '../../../data/models/category.dart';
 import '../../../design/design.dart';
 import '../../viewmodels/project_viewmodels.dart';
 import '../../widgets/project_widgets.dart';
+import '../../widgets/suggestion_card.dart';
 import '../project/project_detail_page.dart';
 import 'search_page.dart';
 
@@ -49,6 +50,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           ],
         ),
       ),
+      SuggestionCard(feed: feed.items),
       SizedBox(
         height: 48,
         child: ListView(

@@ -8,22 +8,25 @@ import 'package:pomato_flutter/design/design.dart';
 import 'package:pomato_flutter/ui/widgets/project_widgets.dart';
 
 Map<String, dynamic> projectJson({Map<String, dynamic> extra = const {}}) => {
-      'id': 'p1',
-      'title': '베이커리 로고 리뉴얼',
-      'summary': '오픈 5년차 동네 빵집입니다.',
-      'category': 'DESIGN',
-      'budget': 400000,
-      'negotiable': true,
-      'status': 'OPEN',
-      'createdAt': DateTime.now().subtract(const Duration(minutes: 5)).toUtc().toIso8601String(),
-      'deadline': null,
-      'client': {'id': 'u1', 'nickname': '동네빵집사장', 'profileImage': null},
-      'proposalCount': 2,
-      'likeCount': 1,
-      'chatCount': 3,
-      'isLiked': true,
-      ...extra,
-    };
+  'id': 'p1',
+  'title': '베이커리 로고 리뉴얼',
+  'summary': '오픈 5년차 동네 빵집입니다.',
+  'category': 'DESIGN',
+  'budget': 400000,
+  'negotiable': true,
+  'status': 'OPEN',
+  'createdAt': DateTime.now()
+      .subtract(const Duration(minutes: 5))
+      .toUtc()
+      .toIso8601String(),
+  'deadline': null,
+  'client': {'id': 'u1', 'nickname': '동네빵집사장', 'profileImage': null},
+  'proposalCount': 2,
+  'likeCount': 1,
+  'chatCount': 3,
+  'isLiked': true,
+  ...extra,
+};
 
 void main() {
   group('format', () {
@@ -42,9 +45,18 @@ void main() {
 
     test('timeAgo', () {
       final now = DateTime(2026, 1, 10, 12);
-      expect(timeAgo(now.subtract(const Duration(seconds: 10)), now: now), '방금 전');
-      expect(timeAgo(now.subtract(const Duration(minutes: 3)), now: now), '3분 전');
-      expect(timeAgo(now.subtract(const Duration(hours: 5)), now: now), '5시간 전');
+      expect(
+        timeAgo(now.subtract(const Duration(seconds: 10)), now: now),
+        '방금 전',
+      );
+      expect(
+        timeAgo(now.subtract(const Duration(minutes: 3)), now: now),
+        '3분 전',
+      );
+      expect(
+        timeAgo(now.subtract(const Duration(hours: 5)), now: now),
+        '5시간 전',
+      );
       expect(timeAgo(now.subtract(const Duration(days: 2)), now: now), '2일 전');
     });
 
@@ -57,7 +69,10 @@ void main() {
     });
 
     test('ThousandsFormatter / parseWon', () {
-      final v = ThousandsFormatter().formatEditUpdate(TextEditingValue.empty, const TextEditingValue(text: '1234567'));
+      final v = ThousandsFormatter().formatEditUpdate(
+        TextEditingValue.empty,
+        const TextEditingValue(text: '1234567'),
+      );
       expect(ThousandsFormatter.format(400000), '400,000');
       expect(v.text, '1,234,567');
       expect(parseWon(v.text), 1234567);
@@ -79,11 +94,21 @@ void main() {
         ...projectJson(),
         'description': '자세한 설명입니다',
         'viewCount': 3,
-        'client': {'id': 'u1', 'nickname': 'a', 'stats': {'ratingAvg': 4.5, 'reviewCount': 2}},
+        'client': {
+          'id': 'u1',
+          'nickname': 'a',
+          'stats': {'ratingAvg': 4.5, 'reviewCount': 2},
+        },
       };
       expect(ProjectDetail.fromJson(base).canPropose, isTrue);
-      expect(ProjectDetail.fromJson({...base, 'isOwner': true}).canPropose, isFalse);
-      expect(ProjectDetail.fromJson({...base, 'status': 'IN_PROGRESS'}).canPropose, isFalse);
+      expect(
+        ProjectDetail.fromJson({...base, 'isOwner': true}).canPropose,
+        isFalse,
+      );
+      expect(
+        ProjectDetail.fromJson({...base, 'status': 'IN_PROGRESS'}).canPropose,
+        isFalse,
+      );
       final proposed = ProjectDetail.fromJson({
         ...base,
         'myProposal': {
@@ -115,22 +140,36 @@ void main() {
 
   group('design', () {
     testWidgets('PMascot renders every mood (static)', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        theme: buildPomatoTheme(Brightness.light),
-        home: Scaffold(
-          body: Wrap(children: [for (final m in PomatoMood.values) PMascot(size: 40, mood: m)]),
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPomatoTheme(Brightness.light),
+          home: Scaffold(
+            body: Wrap(
+              children: [
+                for (final m in PomatoMood.values) PMascot(size: 40, mood: m),
+              ],
+            ),
+          ),
         ),
-      ));
+      );
       expect(find.byType(PMascot), findsNWidgets(PomatoMood.values.length));
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('primary PButton is flat with a hard edge', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        theme: buildPomatoTheme(Brightness.light),
-        home: Scaffold(body: PButton(label: '확인', onPressed: () {})),
-      ));
-      final box = tester.widget<AnimatedContainer>(find.byType(AnimatedContainer)).decoration! as BoxDecoration;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPomatoTheme(Brightness.light),
+          home: Scaffold(
+            body: PButton(label: '확인', onPressed: () {}),
+          ),
+        ),
+      );
+      final box =
+          tester
+                  .widget<AnimatedContainer>(find.byType(AnimatedContainer))
+                  .decoration!
+              as BoxDecoration;
       expect(box.gradient, isNull);
       expect(box.boxShadow!.single.blurRadius, 0);
       expect(find.byType(BackdropFilter), findsNothing);
@@ -139,20 +178,28 @@ void main() {
     testWidgets('PPalette resolves per brightness', (tester) async {
       late PPalette light;
       late PPalette dark;
-      await tester.pumpWidget(MaterialApp(
-        theme: buildPomatoTheme(Brightness.light),
-        home: Builder(builder: (c) {
-          light = c.p;
-          return const SizedBox();
-        }),
-      ));
-      await tester.pumpWidget(MaterialApp(
-        theme: buildPomatoTheme(Brightness.dark),
-        home: Builder(builder: (c) {
-          dark = c.p;
-          return const SizedBox();
-        }),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPomatoTheme(Brightness.light),
+          home: Builder(
+            builder: (c) {
+              light = c.p;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPomatoTheme(Brightness.dark),
+          home: Builder(
+            builder: (c) {
+              dark = c.p;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
       await tester.pumpAndSettle(); // 테마 전환 애니메이션 완료
       expect(light.isDark, isFalse);
       expect(dark.isDark, isTrue);
@@ -161,35 +208,52 @@ void main() {
 
     testWidgets('PGlass renders blur + content in both themes', (tester) async {
       for (final b in Brightness.values) {
-        await tester.pumpWidget(MaterialApp(
-          theme: buildPomatoTheme(b),
-          home: const Scaffold(body: Center(child: PGlass(child: Text('glass')))),
-        ));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildPomatoTheme(b),
+            home: const Scaffold(
+              body: Center(child: PGlass(child: Text('glass'))),
+            ),
+          ),
+        );
         expect(find.text('glass'), findsOneWidget);
         expect(find.byType(BackdropFilter), findsOneWidget);
       }
     });
 
-    testWidgets('PFloatingTabBar switches tabs and shows badge', (tester) async {
+    testWidgets('PFloatingTabBar switches tabs and shows badge', (
+      tester,
+    ) async {
       var selected = 0;
-      await tester.pumpWidget(MaterialApp(
-        theme: buildPomatoTheme(Brightness.light),
-        home: Scaffold(
-          body: Align(
-            alignment: Alignment.bottomCenter,
-            child: StatefulBuilder(
-              builder: (c, set) => PFloatingTabBar(
-                index: selected,
-                onTap: (i) => set(() => selected = i),
-                items: const [
-                  PTabItem(label: '홈', icon: Icons.home_outlined, selectedIcon: Icons.home),
-                  PTabItem(label: '채팅', icon: Icons.chat_outlined, selectedIcon: Icons.chat, badge: 3),
-                ],
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPomatoTheme(Brightness.light),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: StatefulBuilder(
+                builder: (c, set) => PFloatingTabBar(
+                  index: selected,
+                  onTap: (i) => set(() => selected = i),
+                  items: const [
+                    PTabItem(
+                      label: '홈',
+                      icon: Icons.home_outlined,
+                      selectedIcon: Icons.home,
+                    ),
+                    PTabItem(
+                      label: '채팅',
+                      icon: Icons.chat_outlined,
+                      selectedIcon: Icons.chat,
+                      badge: 3,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      ));
+      );
       expect(find.text('3'), findsOneWidget);
       await tester.tap(find.text('채팅'));
       await tester.pumpAndSettle();
@@ -198,27 +262,36 @@ void main() {
 
     testWidgets('PButton disabled does not fire', (tester) async {
       var taps = 0;
-      await tester.pumpWidget(MaterialApp(
-        theme: buildPomatoTheme(Brightness.light),
-        home: Scaffold(
-          body: Column(children: [
-            PButton(label: '활성', onPressed: () => taps++),
-            const PButton(label: '비활성', onPressed: null),
-          ]),
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPomatoTheme(Brightness.light),
+          home: Scaffold(
+            body: Column(
+              children: [
+                PButton(label: '활성', onPressed: () => taps++),
+                const PButton(label: '비활성', onPressed: null),
+              ],
+            ),
+          ),
         ),
-      ));
+      );
       await tester.tap(find.text('활성'));
       await tester.tap(find.text('비활성'));
       expect(taps, 1);
     });
 
     testWidgets('ProjectListTile renders budget and counters', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        theme: buildPomatoTheme(Brightness.light),
-        home: Scaffold(
-          body: ProjectListTile(project: ProjectItem.fromJson(projectJson()), onTap: () {}),
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPomatoTheme(Brightness.light),
+          home: Scaffold(
+            body: ProjectListTile(
+              project: ProjectItem.fromJson(projectJson()),
+              onTap: () {},
+            ),
+          ),
         ),
-      ));
+      );
       expect(find.text('베이커리 로고 리뉴얼'), findsOneWidget);
       expect(find.text('400,000원'), findsOneWidget);
       expect(find.text('협의'), findsOneWidget);

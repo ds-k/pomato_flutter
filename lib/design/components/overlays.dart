@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../glass.dart';
 import '../tokens.dart';
 import 'buttons.dart';
+import '../mascot.dart';
 
 OverlayEntry? _toastEntry;
 Timer? _toastTimer;
@@ -207,10 +208,12 @@ Future<bool> showPConfirm(
 }
 
 /// iOS 26 플로팅 유리 시트 — 화면 가장자리에서 살짝 떨어져 떠 있다
+/// [peek] 를 주면 포마토가 시트 윗가장자리를 두 손으로 붙잡고 빼꼼 내다본다.
 Future<T?> showPSheet<T>(
   BuildContext context, {
   String? title,
   required WidgetBuilder builder,
+  PomatoMood? peek,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -226,35 +229,38 @@ Future<T?> showPSheet<T>(
           ? mq.viewInsets.bottom + 8
           : (mq.padding.bottom > 0 ? mq.padding.bottom - 4 : 8.0);
       return Padding(
-        padding: EdgeInsets.fromLTRB(8, 0, 8, bottom),
-        child: PGlass(
-          borderRadius: BorderRadius.circular(PRadius.sheet + 4),
-          blurSigma: 30,
-          style: PGlassStyle.regular,
-          child: Material(
-            type: MaterialType.transparency,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 5,
-                    margin: const EdgeInsets.only(top: 8, bottom: 4),
-                    decoration: BoxDecoration(
-                      color: p.fgTertiary,
-                      borderRadius: BorderRadius.circular(PRadius.full),
+        padding: EdgeInsets.fromLTRB(8, peek == null ? 0 : 72, 8, bottom),
+        child: _PeekWrap(
+          mood: peek,
+          child: PGlass(
+            borderRadius: BorderRadius.circular(PRadius.sheet + 4),
+            blurSigma: 30,
+            style: PGlassStyle.regular,
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 5,
+                      margin: const EdgeInsets.only(top: 8, bottom: 4),
+                      decoration: BoxDecoration(
+                        color: p.fgTertiary,
+                        borderRadius: BorderRadius.circular(PRadius.full),
+                      ),
                     ),
                   ),
-                ),
-                if (title != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
-                    child: Text(title, style: PTypo.title2.c(p.fg)),
-                  ),
-                Flexible(child: builder(ctx)),
-              ],
+                  if (title != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
+                      child: Text(title, style: PTypo.title2.c(p.fg)),
+                    ),
+                  Flexible(child: builder(ctx)),
+                ],
+              ),
             ),
           ),
         ),
@@ -325,4 +331,39 @@ Future<void> showPActionSheet(BuildContext context, List<PActionItem> items) {
       );
     },
   );
+}
+
+class _PeekWrap extends StatelessWidget {
+  const _PeekWrap({required this.mood, required this.child});
+  final PomatoMood? mood;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (mood == null) return child;
+    const size = 84.0;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned(
+          right: 34,
+          top: -size * 0.875,
+          // 손 아래(시트 뒤)는 잘라낸다
+          child: ClipRect(
+            child: Align(
+              alignment: Alignment.topCenter,
+              heightFactor: 0.94,
+              child: PMascot(
+                size: size,
+                pose: PomatoPose.peek,
+                mood: mood!,
+                animate: true,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

@@ -60,7 +60,22 @@ lib/
 - **위젯**: `PBrandSymbol`, `PWordmark(script: latin|hangul, animate:)`, `PLogoLockup`. `animate` 면 획이 순서대로 쓰이고 심볼이 탄성 있게 튀어나옵니다.
 - **앱 아이콘**: `assets/icons/launch/app_icon.png`(피치 배경) → `dart run flutter_launcher_icons`.
 
-**마스코트 '포마토'** (`PMascot`): 심볼과 같은 도형에 짧은 팔만 더한 캐릭터. 표정 7종(`happy/wink/cheer/wow/sad/sleepy/love`) × 포즈 4종(`idle/wave/cheer/float`).
+**마스코트 '포마토'** (`PMascot`): 심볼과 같은 도형 + 짧은 팔 + 밝은 배·제스처 선.
+
+- 표정 7종 `happy / wink / cheer / wow / sad / sleepy / love`
+- 포즈 6종 `idle / wave / cheer / float / rest(엎드려 쉬기 + Z) / peek(가장자리에 손 걸치고 빼꼼)`
+- 소품 `glasses`(제안·분석) / `headphones`(작업 중, 음표)
+
+**캐릭터가 이끄는 UX**
+
+| 위치 | 포마토 |
+| --- | --- |
+| 홈 '포마토의 제안' 카드 | 안경 쓰고 손 흔들며 지금 할 일을 제안 (비로그인 → 로그인, 대기 중인 지원서, 진행 중 작업, 스킬 미등록, 마감 임박, 첫 의뢰). 닫기 가능 |
+| 로그인 시트 | 시트 윗가장자리를 붙잡고 빼꼼 |
+| 의뢰 상세 | 모집중 손 흔들기 · 진행중 헤드폰 작업 · 완료 만세 · 마감 엎드려 쉬기 |
+| 후기 작성 | 별점에 따라 표정/포즈가 실시간 반응 (0 기다림 → 5 하트 눈 만세) |
+| 빈 채팅 | 엎드려 기다리기 "포마토는 여기서 기다리고 있을게요" |
+| 채팅 시스템 메시지 | 포마토가 직접 전달 |
 
 ## 모션
 

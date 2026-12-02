@@ -78,9 +78,11 @@ class _ChatListPageState extends ConsumerState<ChatListPage> {
                     ? content(const [
                         PEmptyState(
                           icon: Icons.chat_bubble_rounded,
-                          title: '아직 채팅이 없어요',
+                          title: '아직 조용하네요',
                           mood: PomatoMood.sleepy,
-                          description: '의뢰에 지원하거나 문의하면\n여기에서 대화할 수 있어요',
+                          pose: PomatoPose.rest,
+                          description:
+                              '의뢰에 지원하거나 문의하면 대화가 시작돼요.\n포마토는 여기서 기다리고 있을게요',
                         ),
                       ])
                     : content([
