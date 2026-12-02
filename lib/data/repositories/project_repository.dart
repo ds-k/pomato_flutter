@@ -66,9 +66,9 @@ class ProjectRepository implements IProjectRepository {
   @override
   Future<ProjectPage> list({String? category, String? query, String? cursor}) => _run(() async {
         final res = await _dio.get('/projects', queryParameters: {
-          if (category != null) 'category': category,
+          'category': ?category,
           if (query != null && query.isNotEmpty) 'q': query,
-          if (cursor != null) 'cursor': cursor,
+          'cursor': ?cursor,
         });
         final data = res.data as Map<String, dynamic>;
         return ProjectPage(

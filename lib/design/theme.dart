@@ -1,70 +1,50 @@
-// 최신 Flutter 에서는 CupertinoPageTransitionsBuilder 가 cupertino 에만 있다
-// ignore: unnecessary_import
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'tokens.dart';
 
-ThemeData buildPomatoTheme() {
+ThemeData buildPomatoTheme(Brightness brightness) {
+  final p = brightness == Brightness.dark ? PPalette.dark : PPalette.light;
   final base = ThemeData(
-    useMaterial3: true,
+    brightness: brightness,
     fontFamily: 'Pretendard',
     colorScheme: ColorScheme.fromSeed(
-      seedColor: PColors.primary,
-      primary: PColors.primary,
-      onPrimary: PColors.onPrimary,
-      surface: PColors.bgLayerDefault,
-      onSurface: PColors.fgNeutral,
-      error: PColors.danger,
+      seedColor: PScale.orange500,
+      brightness: brightness,
+      primary: p.primary,
+      onPrimary: p.onPrimary,
+      surface: p.bg,
+      onSurface: p.fg,
+      error: p.danger,
     ),
-    scaffoldBackgroundColor: PColors.bgLayerDefault,
+    scaffoldBackgroundColor: p.bg,
     splashFactory: NoSplash.splashFactory,
-    highlightColor: Colors.transparent,
+    highlightColor: p.fill,
+    extensions: [p],
   );
 
-  // NOTE: dialog/tabBar 테마는 Flutter 버전마다 타입이 달라(DialogTheme ↔ DialogThemeData)
-  // 컴포넌트(showPConfirm, PTabBar)에서 직접 스타일링한다.
   return base.copyWith(
+    textTheme: base.textTheme.apply(bodyColor: p.fg, displayColor: p.fg, fontFamily: 'Pretendard'),
     appBarTheme: AppBarTheme(
-      backgroundColor: PColors.bgLayerDefault,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      foregroundColor: PColors.fgNeutral,
       elevation: 0,
-      scrolledUnderElevation: 0,
-      centerTitle: true,
-      titleTextStyle: PTypo.subtitle2,
-      iconTheme: const IconThemeData(color: PColors.fgNeutral, size: 24),
+      systemOverlayStyle: brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
     ),
-    dividerTheme: const DividerThemeData(
-      color: PColors.strokeDivider,
-      thickness: 1,
-      space: 1,
+    dividerTheme: DividerThemeData(color: p.separator, thickness: 0.5, space: 0.5),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: p.primary,
+      selectionColor: p.primary.withValues(alpha: 0.25),
+      selectionHandleColor: p.primary,
     ),
-    textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: PColors.primary,
-      selectionColor: PScale.orange100,
-      selectionHandleColor: PColors.primary,
-    ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: PColors.bgLayerDefault,
-      surfaceTintColor: Colors.transparent,
-      showDragHandle: false,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(PRadius.r16)),
-      ),
-    ),
-    snackBarTheme: SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: PScale.gray900,
-      contentTextStyle: PTypo.label2.copyWith(color: Colors.white),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PRadius.r8)),
-      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-    ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: PColors.primary),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: p.primary),
     datePickerTheme: DatePickerThemeData(
-      backgroundColor: PColors.bgLayerDefault,
+      backgroundColor: p.bgElevated,
       surfaceTintColor: Colors.transparent,
-      headerBackgroundColor: PColors.primary,
-      headerForegroundColor: PColors.onPrimary,
+      headerBackgroundColor: p.primary,
+      headerForegroundColor: p.onPrimary,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PRadius.xl)),
     ),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: CupertinoPageTransitionsBuilder(),

@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../data/models/category.dart';
 import '../../data/models/project.dart';
 import '../../design/design.dart';
 
-/// 카테고리 썸네일 (당근 목록의 좌측 이미지 자리)
+/// 분야 썸네일: 그라데이션 + 유리 광택 + 흰 아이콘
 class CategoryThumb extends StatelessWidget {
   const CategoryThumb(this.category, {super.key, this.size = 72});
 
@@ -14,14 +14,33 @@ class CategoryThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size * 0.28);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: category.bg,
-        borderRadius: BorderRadius.circular(size >= 64 ? PRadius.r12 : PRadius.r8),
+        borderRadius: radius,
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: category.gradient),
+        boxShadow: [BoxShadow(color: category.color.withValues(alpha: 0.25), blurRadius: size * 0.2, offset: Offset(0, size * 0.06))],
       ),
-      child: Icon(category.icon, color: category.fg, size: size * 0.42),
+      child: Stack(
+        children: [
+          // 상단 광택
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.center,
+                  colors: [Colors.white.withValues(alpha: 0.35), Colors.white.withValues(alpha: 0)],
+                ),
+              ),
+            ),
+          ),
+          Center(child: Icon(category.icon, color: Colors.white, size: size * 0.44)),
+        ],
+      ),
     );
   }
 }
@@ -36,59 +55,56 @@ class ProjectListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = project;
-    final dday = p.status == ProjectStatus.open ? dDay(p.deadline) : null;
-    return InkWell(
+    final p = context.p;
+    final pr = project;
+    final dday = pr.status == ProjectStatus.open ? dDay(pr.deadline) : null;
+    return PPressable(
       onTap: onTap,
+      haptic: false,
+      pressedScale: 0.98,
+      semanticLabel: '${pr.title}, ${formatWon(pr.budget)}',
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: PSpace.gutter, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: PSpace.gutter, vertical: 14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CategoryThumb(p.category, size: 96),
+            CategoryThumb(pr.category, size: 92),
             const SizedBox(width: 14),
             Expanded(
               child: SizedBox(
-                height: 96,
+                height: 92,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      p.title,
-                      style: PTypo.body1.copyWith(height: 1.35),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${p.category.label} · ${timeAgo(p.createdAt)}',
-                      style: PTypo.caption1,
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        if (showStatus || p.status != ProjectStatus.open) ...[
-                          PBadge(p.status.label, tone: p.status.tone),
-                          const SizedBox(width: 6),
-                        ],
-                        Text(formatWon(p.budget), style: PTypo.subtitle2),
-                        if (p.negotiable) ...[
-                          const SizedBox(width: 4),
-                          Text('협의가능', style: PTypo.caption2.copyWith(color: PColors.fgBrand, fontWeight: FontWeight.w600)),
-                        ],
-                      ],
-                    ),
+                    Text(pr.title, style: PTypo.bodyStrong.copyWith(color: p.fg, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 3),
+                    Text('${pr.category.label} · ${timeAgo(pr.createdAt)}', style: PTypo.footnote.c(p.fgSecondary)),
                     const Spacer(),
                     Row(
                       children: [
-                        if (dday != null) PBadge(dday, tone: dday == 'D-Day' ? PBadgeTone.danger : PBadgeTone.neutral),
+                        if (showStatus || pr.status != ProjectStatus.open) ...[
+                          PBadge(pr.status.label, tone: pr.status.tone),
+                          const SizedBox(width: 6),
+                        ],
+                        Text(formatWon(pr.budget), style: PTypo.headline.c(p.fg)),
+                        if (pr.negotiable) ...[
+                          const SizedBox(width: 5),
+                          Text('협의', style: PTypo.caption.c(p.fgBrand)),
+                        ],
                         const Spacer(),
-                        _Counter(icon: Icons.person_outline_rounded, count: p.proposalCount),
-                        _Counter(icon: Icons.chat_bubble_outline_rounded, count: p.chatCount),
+                        if (dday != null) PBadge(dday, tone: dday == 'D-Day' ? PBadgeTone.danger : PBadgeTone.neutral),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        _Counter(icon: Icons.person_rounded, count: pr.proposalCount, label: '지원'),
+                        _Counter(icon: Icons.chat_bubble_rounded, count: pr.chatCount, label: '채팅'),
                         _Counter(
-                          icon: p.isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                          count: p.likeCount,
-                          color: p.isLiked ? PColors.primary : null,
+                          icon: pr.isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                          count: pr.likeCount,
+                          label: '관심',
+                          color: pr.isLiked ? p.primary : null,
                         ),
                       ],
                     ),
@@ -104,32 +120,28 @@ class ProjectListTile extends StatelessWidget {
 }
 
 class _Counter extends StatelessWidget {
-  const _Counter({required this.icon, required this.count, this.color});
+  const _Counter({required this.icon, required this.count, required this.label, this.color});
 
   final IconData icon;
   final int count;
+  final String label;
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
     if (count == 0) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(left: 8),
-      child: Row(
-        children: [
-          Icon(icon, size: 15, color: color ?? PColors.fgNeutralMuted),
-          const SizedBox(width: 2),
-          Text('$count', style: PTypo.caption1),
-        ],
+    final p = context.p;
+    return Semantics(
+      label: '$label $count',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 10),
+        child: Row(children: [
+          Icon(icon, size: 13, color: color ?? p.fgTertiary),
+          const SizedBox(width: 3),
+          Text('$count', style: PTypo.caption.c(p.fgSecondary)),
+        ]),
       ),
     );
   }
-}
-
-class ListDivider extends StatelessWidget {
-  const ListDivider({super.key});
-
-  @override
-  Widget build(BuildContext context) =>
-      const Divider(height: 1, indent: PSpace.gutter, endIndent: PSpace.gutter);
 }

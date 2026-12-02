@@ -1,18 +1,27 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../design/design.dart';
 import '../../viewmodels/project_viewmodels.dart';
+import '../../widgets/auth_guard.dart';
 import '../chat/chat_list_page.dart';
 import '../home/home_page.dart';
 import '../my_work/my_work_page.dart';
 import '../profile/profile_page.dart';
+import '../project/project_detail_page.dart';
+import '../project/project_form_page.dart';
 
 /// 현재 선택된 하단 탭 (다른 화면에서 탭 전환할 때 사용)
-final layoutTabProvider = StateProvider<int>((ref) => 0);
+class LayoutTab extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void select(int index) => state = index;
+}
+
+final layoutTabProvider = NotifierProvider<LayoutTab, int>(LayoutTab.new);
 
 class LayoutPage extends ConsumerStatefulWidget {
   const LayoutPage({super.key});
@@ -29,9 +38,7 @@ class _LayoutPageState extends ConsumerState<LayoutPage> {
   @override
   void initState() {
     super.initState();
-    _unreadTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      ref.invalidate(unreadCountProvider);
-    });
+    _unreadTimer = Timer.periodic(const Duration(seconds: 15), (_) => ref.invalidate(unreadCountProvider));
   }
 
   @override
@@ -49,120 +56,61 @@ class _LayoutPageState extends ConsumerState<LayoutPage> {
       ref.invalidate(myProjectsProvider);
       ref.invalidate(myProposalsProvider);
     }
-    ref.read(layoutTabProvider.notifier).state = index;
+    ref.read(layoutTabProvider.notifier).select(index);
+  }
+
+  Future<void> _write() async {
+    if (!await ensureLoggedIn(context, ref)) return;
+    if (!mounted) return;
+    final created = await Navigator.of(context).push<String>(
+      MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ProjectFormPage()),
+    );
+    if (created != null && mounted) {
+      ref.invalidate(feedProvider);
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProjectDetailPage(projectId: created)));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final index = ref.watch(layoutTabProvider);
-    final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
+    final unread = ref.watch(unreadCountProvider).value ?? 0;
+    final mq = MediaQuery.of(context);
 
     return Scaffold(
-      body: IndexedStack(index: index, children: _pages),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: PColors.bgLayerDefault,
-          border: Border(top: BorderSide(color: PColors.strokeDivider)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 56,
-            child: Row(
-              children: [
-                _NavItem(label: '홈', svg: 'home', selected: index == 0, onTap: () => _onTap(0)),
-                _NavItem(label: '내 작업', icon: Icons.assignment_outlined, selectedIcon: Icons.assignment_rounded, selected: index == 1, onTap: () => _onTap(1)),
-                _NavItem(label: '채팅', svg: 'chat', selected: index == 2, badge: unread, onTap: () => _onTap(2)),
-                _NavItem(label: '나의 포마토', svg: 'profile', selected: index == 3, onTap: () => _onTap(3)),
-              ],
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: MediaQuery(
+              // 탭 화면의 스크롤 콘텐츠가 떠 있는 탭바 아래까지 흐르도록 하단 여백을 전달
+              data: mq.copyWith(padding: mq.padding.copyWith(bottom: PFloatingTabBar.heightWithInsets(context))),
+              child: IndexedStack(index: index, children: _pages),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.svg,
-    this.icon,
-    this.selectedIcon,
-    this.badge = 0,
-  });
-
-  final String label;
-  final String? svg;
-  final IconData? icon;
-  final IconData? selectedIcon;
-  final bool selected;
-  final int badge;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? PColors.fgNeutral : PColors.fgPlaceholder;
-    final iconWidget = svg != null
-        ? SvgPicture.asset(
-            'assets/icons/bn_icons/$svg.svg',
-            width: 24,
-            height: 24,
-            colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-          )
-        : Icon(selected ? selectedIcon : icon, size: 24, color: color);
-
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: badge > 0 ? '$label, 안 읽은 메시지 $badge개' : label,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  iconWidget,
-                  if (badge > 0)
-                    Positioned(
-                      right: -8,
-                      top: -4,
-                      child: Container(
-                        constraints: const BoxConstraints(minWidth: 16),
-                        height: 16,
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: PColors.primary,
-                          borderRadius: BorderRadius.circular(PRadius.full),
-                          border: Border.all(color: Colors.white, width: 1.5),
-                        ),
-                        child: Text(
-                          badge > 99 ? '99+' : '$badge',
-                          style: PTypo.caption2.copyWith(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700, height: 1),
-                        ),
-                      ),
-                    ),
-                ],
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: PFloatingTabBar(
+              index: index,
+              onTap: _onTap,
+              items: [
+                const PTabItem(label: '홈', icon: Icons.home_outlined, selectedIcon: Icons.home_rounded),
+                const PTabItem(label: '내 작업', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded),
+                PTabItem(label: '채팅', icon: Icons.chat_bubble_outline_rounded, selectedIcon: Icons.chat_bubble_rounded, badge: unread),
+                const PTabItem(label: '나의 포마토', icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded),
+              ],
+              action: PGlassIconButton(
+                icon: Icons.add_rounded,
+                tooltip: '의뢰하기',
+                size: PSpace.tabBarHeight,
+                tinted: true,
+                onTap: _write,
               ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: PTypo.caption2.copyWith(
-                  fontSize: 11,
-                  color: color,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

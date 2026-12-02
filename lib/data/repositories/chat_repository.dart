@@ -51,8 +51,8 @@ class ChatRepository implements IChatRepository {
   @override
   Future<List<ChatMessage>> messages(String roomId, {String? after, String? before}) => _run(() async {
         final res = await _dio.get('/chats/$roomId/messages', queryParameters: {
-          if (after != null) 'after': after,
-          if (before != null) 'before': before,
+          'after': ?after,
+          'before': ?before,
         });
         return (res.data as List).map((e) => ChatMessage.fromJson(e as Map<String, dynamic>)).toList();
       });

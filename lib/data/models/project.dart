@@ -1,4 +1,4 @@
-import '../../design/components/p_chip.dart';
+import '../../design/components/display.dart';
 import 'category.dart';
 import 'user.dart';
 

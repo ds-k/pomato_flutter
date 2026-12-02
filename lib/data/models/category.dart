@@ -1,21 +1,22 @@
-import 'package:flutter/material.dart';
-import '../../design/tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
+/// 의뢰 분야. 썸네일/히어로에 쓰이는 그라데이션을 함께 가진다.
 enum ProjectCategory {
-  design('DESIGN', '디자인', Icons.palette_outlined, PScale.orange50, PScale.orange500),
-  development('DEVELOPMENT', '개발', Icons.code_rounded, PScale.blue50, PScale.blue500),
-  video('VIDEO', '영상·사진', Icons.videocam_outlined, PScale.purple50, PScale.purple500),
-  marketing('MARKETING', '마케팅', Icons.campaign_outlined, PScale.pink50, PScale.pink500),
-  writing('WRITING', '글쓰기', Icons.edit_note_rounded, PScale.green50, PScale.green500),
-  translation('TRANSLATION', '번역·통역', Icons.translate_rounded, PScale.yellow50, Color(0xFFB87A00)),
-  etc('ETC', '기타', Icons.more_horiz_rounded, PScale.gray100, PScale.gray700);
+  design('DESIGN', '디자인', Icons.palette_rounded, [Color(0xFFFFB067), Color(0xFFFF5F02)]),
+  development('DEVELOPMENT', '개발', Icons.code_rounded, [Color(0xFF6FB1FF), Color(0xFF3D5AFE)]),
+  video('VIDEO', '영상·사진', Icons.videocam_rounded, [Color(0xFFD59BFF), Color(0xFF8E44E8)]),
+  marketing('MARKETING', '마케팅', Icons.campaign_rounded, [Color(0xFFFF9DB8), Color(0xFFF2385F)]),
+  writing('WRITING', '글쓰기', Icons.edit_rounded, [Color(0xFF7EE2A8), Color(0xFF16A36A)]),
+  translation('TRANSLATION', '번역·통역', Icons.translate_rounded, [Color(0xFF7FE0EC), Color(0xFF1593B0)]),
+  etc('ETC', '기타', Icons.auto_awesome_rounded, [Color(0xFFC3C7D1), Color(0xFF7A7F8C)]);
 
-  const ProjectCategory(this.key, this.label, this.icon, this.bg, this.fg);
+  const ProjectCategory(this.key, this.label, this.icon, this.gradient);
   final String key;
   final String label;
   final IconData icon;
-  final Color bg;
-  final Color fg;
+  final List<Color> gradient;
+
+  Color get color => gradient.last;
 
   static ProjectCategory fromKey(String? key) =>
       values.firstWhere((c) => c.key == key, orElse: () => ProjectCategory.etc);

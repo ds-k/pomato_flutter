@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import '../../core/config.dart';
 import '../../core/token_storage.dart';
 import '../../data/models/user.dart';
 import '../../design/design.dart';
@@ -20,12 +23,18 @@ class SessionState {
 }
 
 class SessionViewModel extends Notifier<SessionState> {
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  static Future<void>? _googleInit;
 
   @override
   SessionState build() => const SessionState(SessionStatus.unknown);
 
   TokenStorage get _storage => ref.read(tokenStorageProvider);
+
+  /// google_sign_in 7: 앱 생명주기 동안 initialize 는 한 번만
+  Future<void> _ensureGoogle() => _googleInit ??= GoogleSignIn.instance.initialize(
+        clientId: AppConfig.googleIosClientId.isEmpty ? null : AppConfig.googleIosClientId,
+        serverClientId: AppConfig.googleServerClientId.isEmpty ? null : AppConfig.googleServerClientId,
+      );
 
   /// 앱 시작 시 저장된 토큰으로 세션 복원
   Future<void> restore() async {
@@ -50,9 +59,19 @@ class SessionViewModel extends Notifier<SessionState> {
   }
 
   Future<void> signInWithGoogle() async {
-    final account = await _googleSignIn.signIn();
-    if (account == null) throw Exception('로그인이 취소되었어요');
-    final idToken = (await account.authentication).idToken;
+    await _ensureGoogle();
+    final google = GoogleSignIn.instance;
+    if (!google.supportsAuthenticate()) {
+      throw Exception('이 플랫폼에서는 Google 로그인을 지원하지 않아요');
+    }
+    final GoogleSignInAccount account;
+    try {
+      account = await google.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) throw Exception('로그인이 취소되었어요');
+      rethrow;
+    }
+    final idToken = account.authentication.idToken;
     if (idToken == null) throw Exception('Google 인증 정보를 가져오지 못했어요');
     final tokens = await ref.read(authRepositoryProvider).socialLogin(idToken, 'google');
     await _completeLogin(tokens);
@@ -83,21 +102,14 @@ class SessionViewModel extends Notifier<SessionState> {
   }
 
   Future<void> updateMe({String? nickname, String? bio, String? role, List<String>? skills}) async {
-    final me = await ref.read(userRepositoryProvider).updateMe(
-          nickname: nickname,
-          bio: bio,
-          role: role,
-          skills: skills,
-        );
+    final me = await ref.read(userRepositoryProvider).updateMe(nickname: nickname, bio: bio, role: role, skills: skills);
     state = SessionState(SessionStatus.authenticated, me);
   }
 
   Future<void> logout() async {
     final refresh = _storage.current?.refreshToken;
     if (refresh != null) await ref.read(authRepositoryProvider).logout(refresh);
-    try {
-      await _googleSignIn.signOut();
-    } catch (_) {}
+    if (_googleInit != null) unawaited(GoogleSignIn.instance.signOut().catchError((_) {}));
     await _storage.clear();
     state = const SessionState(SessionStatus.guest);
     _goToLogin();
@@ -113,14 +125,11 @@ class SessionViewModel extends Notifier<SessionState> {
   void _goToLogin({String? message}) {
     final nav = navigatorKey.currentState;
     if (nav == null) return;
-    nav.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginPage()),
-      (_) => false,
-    );
+    nav.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginPage()), (_) => false);
     if (message != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final ctx = navigatorKey.currentContext;
-        if (ctx != null) showPToast(ctx, message);
+        if (ctx != null) showPToast(ctx, message, icon: Icons.info_rounded);
       });
     }
   }

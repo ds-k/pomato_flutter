@@ -27,10 +27,10 @@ class UserRepository implements IUserRepository {
   Future<Me> updateMe({String? nickname, String? bio, String? role, List<String>? skills}) async {
     try {
       final res = await _dio.patch('/users/me', data: {
-        if (nickname != null) 'nickname': nickname,
-        if (bio != null) 'bio': bio,
-        if (role != null) 'role': role,
-        if (skills != null) 'skills': skills,
+        'nickname': ?nickname,
+        'bio': ?bio,
+        'role': ?role,
+        'skills': ?skills,
       });
       return Me.fromJson(res.data as Map<String, dynamic>);
     } catch (e) {

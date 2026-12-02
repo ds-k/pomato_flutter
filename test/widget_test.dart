@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pomato_flutter/core/format.dart';
 import 'package:pomato_flutter/data/models/category.dart';
@@ -58,6 +58,7 @@ void main() {
 
     test('ThousandsFormatter / parseWon', () {
       final v = ThousandsFormatter().formatEditUpdate(TextEditingValue.empty, const TextEditingValue(text: '1234567'));
+      expect(ThousandsFormatter.format(400000), '400,000');
       expect(v.text, '1,234,567');
       expect(parseWon(v.text), 1234567);
       expect(parseWon(''), isNull);
@@ -113,10 +114,70 @@ void main() {
   });
 
   group('design', () {
+    testWidgets('PPalette resolves per brightness', (tester) async {
+      late PPalette light;
+      late PPalette dark;
+      await tester.pumpWidget(MaterialApp(
+        theme: buildPomatoTheme(Brightness.light),
+        home: Builder(builder: (c) {
+          light = c.p;
+          return const SizedBox();
+        }),
+      ));
+      await tester.pumpWidget(MaterialApp(
+        theme: buildPomatoTheme(Brightness.dark),
+        home: Builder(builder: (c) {
+          dark = c.p;
+          return const SizedBox();
+        }),
+      ));
+      await tester.pumpAndSettle(); // 테마 전환 애니메이션 완료
+      expect(light.isDark, isFalse);
+      expect(dark.isDark, isTrue);
+      expect(light.bg, isNot(dark.bg));
+    });
+
+    testWidgets('PGlass renders blur + content in both themes', (tester) async {
+      for (final b in Brightness.values) {
+        await tester.pumpWidget(MaterialApp(
+          theme: buildPomatoTheme(b),
+          home: const Scaffold(body: Center(child: PGlass(child: Text('glass')))),
+        ));
+        expect(find.text('glass'), findsOneWidget);
+        expect(find.byType(BackdropFilter), findsOneWidget);
+      }
+    });
+
+    testWidgets('PFloatingTabBar switches tabs and shows badge', (tester) async {
+      var selected = 0;
+      await tester.pumpWidget(MaterialApp(
+        theme: buildPomatoTheme(Brightness.light),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: StatefulBuilder(
+              builder: (c, set) => PFloatingTabBar(
+                index: selected,
+                onTap: (i) => set(() => selected = i),
+                items: const [
+                  PTabItem(label: '홈', icon: Icons.home_outlined, selectedIcon: Icons.home),
+                  PTabItem(label: '채팅', icon: Icons.chat_outlined, selectedIcon: Icons.chat, badge: 3),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ));
+      expect(find.text('3'), findsOneWidget);
+      await tester.tap(find.text('채팅'));
+      await tester.pumpAndSettle();
+      expect(selected, 1);
+    });
+
     testWidgets('PButton disabled does not fire', (tester) async {
       var taps = 0;
       await tester.pumpWidget(MaterialApp(
-        theme: buildPomatoTheme(),
+        theme: buildPomatoTheme(Brightness.light),
         home: Scaffold(
           body: Column(children: [
             PButton(label: '활성', onPressed: () => taps++),
@@ -131,14 +192,14 @@ void main() {
 
     testWidgets('ProjectListTile renders budget and counters', (tester) async {
       await tester.pumpWidget(MaterialApp(
-        theme: buildPomatoTheme(),
+        theme: buildPomatoTheme(Brightness.light),
         home: Scaffold(
           body: ProjectListTile(project: ProjectItem.fromJson(projectJson()), onTap: () {}),
         ),
       ));
       expect(find.text('베이커리 로고 리뉴얼'), findsOneWidget);
       expect(find.text('400,000원'), findsOneWidget);
-      expect(find.text('협의가능'), findsOneWidget);
+      expect(find.text('협의'), findsOneWidget);
       expect(find.text('3'), findsOneWidget); // chat count
     });
   });

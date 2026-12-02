@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
 import '../../../data/models/chat.dart';
@@ -41,48 +41,44 @@ class _ChatListPageState extends ConsumerState<ChatListPage> {
     final loggedIn = ref.watch(sessionProvider.select((s) => s.isLoggedIn));
     final async = ref.watch(chatRoomsProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        centerTitle: false,
-        titleSpacing: PSpace.gutter,
-        title: Text('채팅', style: PTypo.title3),
-      ),
-      body: Column(
-        children: [
-          const Divider(),
-          Expanded(
-            child: !loggedIn
-                ? const LoginRequiredView(
-                    icon: Icons.chat_bubble_outline_rounded,
-                    title: '로그인하고 채팅을 시작해보세요',
-                    description: '의뢰인·프리랜서와 바로 대화할 수 있어요',
-                  )
-                : async.when(
-                    skipLoadingOnRefresh: true,
-                    skipLoadingOnReload: true,
-                    loading: () => const PLoading(),
-                    error: (e, _) => ErrorRetryView(error: e, onRetry: () => ref.invalidate(chatRoomsProvider)),
-                    data: (rooms) => RefreshIndicator(
-                      color: PColors.primary,
-                      onRefresh: () => ref.refresh(chatRoomsProvider.future),
-                      child: rooms.isEmpty
-                          ? ListView(children: const [
-                              PEmptyState(
-                                icon: Icons.chat_bubble_outline_rounded,
-                                title: '아직 채팅이 없어요',
-                                description: '의뢰에 지원하거나 문의하면\n여기에서 대화할 수 있어요',
-                              ),
-                            ])
-                          : ListView.separated(
-                              itemCount: rooms.length,
-                              separatorBuilder: (_, __) => const ListDivider(),
-                              itemBuilder: (context, i) => _RoomTile(room: rooms[i]),
-                            ),
-                    ),
-                  ),
-          ),
-        ],
-      ),
+    Widget content(List<Widget> children) => ListView(physics: const AlwaysScrollableScrollPhysics(), children: [const PLargeTitle('채팅'), ...children]);
+
+    return PScaffold(
+      title: '채팅',
+      largeTitle: true,
+      showBack: false,
+      body: !loggedIn
+          ? content(const [
+              LoginRequiredView(
+                icon: Icons.chat_bubble_rounded,
+                title: '로그인하고 채팅을 시작해보세요',
+                description: '의뢰인·프리랜서와 바로 대화할 수 있어요',
+              ),
+            ])
+          : RefreshIndicator.adaptive(
+              edgeOffset: MediaQuery.paddingOf(context).top,
+              onRefresh: () => ref.refresh(chatRoomsProvider.future),
+              child: async.when(
+                skipLoadingOnRefresh: true,
+                skipLoadingOnReload: true,
+                loading: () => content(const [SizedBox(height: 80), PLoading()]),
+                error: (e, _) => content([PErrorState(error: e, onRetry: () => ref.invalidate(chatRoomsProvider))]),
+                data: (rooms) => rooms.isEmpty
+                    ? content(const [
+                        PEmptyState(
+                          icon: Icons.chat_bubble_rounded,
+                          title: '아직 채팅이 없어요',
+                          description: '의뢰에 지원하거나 문의하면\n여기에서 대화할 수 있어요',
+                        ),
+                      ])
+                    : content([
+                        for (var i = 0; i < rooms.length; i++) ...[
+                          if (i > 0) const PDivider(indent: 80),
+                          _RoomTile(room: rooms[i]),
+                        ],
+                      ]),
+              ),
+            ),
     );
   }
 }
@@ -93,70 +89,79 @@ class _RoomTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.p;
     final last = room.lastMessage;
     final preview = last == null ? '대화를 시작해보세요' : last.content.replaceAll('\n', ' ');
-    return InkWell(
+    final unread = room.unreadCount > 0;
+    return PPressable(
+      haptic: false,
+      pressedScale: 0.98,
+      semanticLabel: '${room.partner.nickname}, ${room.project.title}${unread ? ', 안 읽은 메시지 ${room.unreadCount}개' : ''}',
       onTap: () async {
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatRoomPage(roomId: room.id)));
         ref.invalidate(chatRoomsProvider);
         ref.invalidate(unreadCountProvider);
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: PSpace.gutter, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: PSpace.gutter, vertical: 12),
         child: Row(
           children: [
-            PAvatar(imageUrl: room.partner.profileImage, name: room.partner.nickname, size: 48),
-            const SizedBox(width: 12),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                PAvatar(imageUrl: room.partner.profileImage, name: room.partner.nickname, size: 52),
+                Positioned(
+                  right: -4,
+                  bottom: -4,
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(9)),
+                    child: CategoryThumb(room.project.category, size: 22),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Flexible(
-                        child: Text(room.partner.nickname, style: PTypo.label1, overflow: TextOverflow.ellipsis),
-                      ),
+                      Flexible(child: Text(room.partner.nickname, style: PTypo.headline.c(p.fg), overflow: TextOverflow.ellipsis)),
                       const SizedBox(width: 6),
-                      Text(timeAgo(room.lastMessageAt), style: PTypo.caption2),
+                      Expanded(
+                        child: Text(room.project.title, style: PTypo.caption.c(p.fgTertiary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                      Text(timeAgo(room.lastMessageAt), style: PTypo.caption.c(unread ? p.primary : p.fgTertiary)),
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    room.project.title,
-                    style: PTypo.caption1.copyWith(color: PColors.fgNeutralMuted),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    preview,
-                    style: PTypo.body2.copyWith(
-                      color: room.unreadCount > 0 ? PColors.fgNeutral : PColors.fgNeutralSubtle,
-                      fontWeight: room.unreadCount > 0 ? FontWeight.w600 : FontWeight.w400,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          preview,
+                          style: (unread ? PTypo.subheadStrong : PTypo.subhead).c(unread ? p.fg : p.fgSecondary),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (unread) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          constraints: const BoxConstraints(minWidth: 22),
+                          height: 22,
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(PRadius.full)),
+                          child: Text('${room.unreadCount}', style: PTypo.caption2.c(Colors.white)),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
               ),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                CategoryThumb(room.project.category, size: 40),
-                if (room.unreadCount > 0) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: PColors.primary, borderRadius: BorderRadius.circular(PRadius.full)),
-                    child: Text(
-                      '${room.unreadCount}',
-                      style: PTypo.caption2.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ],
             ),
           ],
         ),

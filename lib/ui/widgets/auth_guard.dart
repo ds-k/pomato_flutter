@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
 import '../pages/login/widget/login_bottom_sheet.dart';
@@ -13,15 +13,15 @@ Future<bool> ensureLoggedIn(BuildContext context, WidgetRef ref) async {
 }
 
 /// 비로그인 상태의 탭 화면
-class LoginRequiredView extends ConsumerWidget {
-  const LoginRequiredView({super.key, required this.title, required this.description, this.icon = Icons.lock_outline_rounded});
+class LoginRequiredView extends StatelessWidget {
+  const LoginRequiredView({super.key, required this.title, required this.description, this.icon = Icons.lock_rounded});
 
   final String title;
   final String description;
   final IconData icon;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return PEmptyState(
       icon: icon,
       title: title,
@@ -31,30 +31,6 @@ class LoginRequiredView extends ConsumerWidget {
         size: PButtonSize.medium,
         expand: false,
         onPressed: () => showLoginBottomSheet(context),
-      ),
-    );
-  }
-}
-
-/// 공통 에러 뷰
-class ErrorRetryView extends StatelessWidget {
-  const ErrorRetryView({super.key, required this.error, required this.onRetry});
-
-  final Object error;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return PEmptyState(
-      icon: Icons.wifi_off_rounded,
-      title: '불러오지 못했어요',
-      description: error.toString(),
-      action: PButton(
-        label: '다시 시도',
-        variant: PButtonVariant.secondary,
-        size: PButtonSize.medium,
-        expand: false,
-        onPressed: onRetry,
       ),
     );
   }

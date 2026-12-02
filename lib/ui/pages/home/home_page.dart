@@ -1,14 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../data/models/category.dart';
 import '../../../design/design.dart';
 import '../../viewmodels/project_viewmodels.dart';
-import '../../widgets/auth_guard.dart';
 import '../../widgets/project_widgets.dart';
 import '../project/project_detail_page.dart';
-import '../project/project_form_page.dart';
 import 'search_page.dart';
 
 class HomePage extends ConsumerStatefulWidget {
@@ -20,154 +18,122 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   ProjectCategory? _category;
-  final _scroll = ScrollController();
-  bool _fabExtended = true;
 
   FeedQuery get _query => (category: _category?.key, query: null);
 
-  @override
-  void initState() {
-    super.initState();
-    _scroll.addListener(() {
-      final extended = _scroll.position.pixels < 40;
-      if (extended != _fabExtended) setState(() => _fabExtended = extended);
-      if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 400) {
-        ref.read(feedProvider(_query).notifier).loadMore();
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  Future<void> _write() async {
-    if (!await ensureLoggedIn(context, ref)) return;
-    if (!mounted) return;
-    final created = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const ProjectFormPage()),
-    );
-    if (created != null && mounted) {
-      ref.invalidate(feedProvider);
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProjectDetailPage(projectId: created)));
+  bool _onScroll(ScrollNotification n) {
+    if (n.metrics.pixels > n.metrics.maxScrollExtent - 500) {
+      ref.read(feedProvider(_query).notifier).loadMore();
     }
+    return false;
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = context.p;
     final feed = ref.watch(feedProvider(_query));
 
-    return Scaffold(
-      appBar: AppBar(
-        centerTitle: false,
-        titleSpacing: PSpace.gutter,
-        title: Row(
+    final header = [
+      PLargeTitle(
+        '포마토',
+        subtitle: '오늘 올라온 작은 의뢰들',
+        leading: Padding(
+          padding: const EdgeInsets.only(bottom: 22),
+          child: SvgPicture.asset(
+            'assets/images/logo/appbar_logo.svg',
+            height: 22,
+            colorFilter: ColorFilter.mode(p.primary, BlendMode.srcIn),
+            semanticsLabel: '포마토 로고',
+          ),
+        ),
+      ),
+      SizedBox(
+        height: 48,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(PSpace.gutter, 2, PSpace.gutter, 10),
           children: [
-            SvgPicture.asset(
-              'assets/images/logo/appbar_logo.svg',
-              height: 18,
-              colorFilter: const ColorFilter.mode(PColors.primary, BlendMode.srcIn),
-            ),
-            const SizedBox(width: 8),
-            Text('포마토', style: PTypo.title3),
+            PChip(label: '전체', selected: _category == null, onTap: () => setState(() => _category = null)),
+            for (final c in ProjectCategory.values) ...[
+              const SizedBox(width: 8),
+              PChip(
+                label: c.label,
+                icon: c.icon,
+                selected: _category == c,
+                onTap: () => setState(() => _category = _category == c ? null : c),
+              ),
+            ],
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: '검색',
-            icon: const Icon(Icons.search_rounded, size: 26),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchPage())),
+      ),
+    ];
+
+    Widget body;
+    if (!feed.initialized && feed.loading) {
+      body = ListView(children: [...header, const SizedBox(height: 80), const PLoading()]);
+    } else if (feed.error != null && feed.items.isEmpty) {
+      body = ListView(children: [
+        ...header,
+        PErrorState(error: feed.error!, onRetry: () => ref.read(feedProvider(_query).notifier).refresh()),
+      ]);
+    } else if (feed.items.isEmpty) {
+      body = ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          ...header,
+          const PEmptyState(
+            icon: Icons.search_off_rounded,
+            title: '아직 올라온 의뢰가 없어요',
+            description: '아래 + 버튼으로 첫 의뢰를 올려보세요',
           ),
-          const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(50),
-          child: SizedBox(
-            height: 50,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(PSpace.gutter, 4, PSpace.gutter, 12),
-              children: [
-                PChip(label: '전체', selected: _category == null, onTap: () => setState(() => _category = null)),
-                for (final c in ProjectCategory.values) ...[
-                  const SizedBox(width: 6),
-                  PChip(
-                    label: c.label,
-                    selected: _category == c,
-                    onTap: () => setState(() => _category = _category == c ? null : c),
-                  ),
-                ],
-              ],
-            ),
-          ),
+      );
+    } else {
+      body = ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: header.length + feed.items.length + (feed.hasMore ? 1 : 0),
+        itemBuilder: (context, i) {
+          if (i < header.length) return header[i];
+          final idx = i - header.length;
+          if (idx >= feed.items.length) {
+            return const Padding(padding: EdgeInsets.all(24), child: PLoading());
+          }
+          final item = feed.items[idx];
+          return Column(
+            children: [
+              if (idx > 0) const PDivider(indent: PSpace.gutter + 106),
+              ProjectListTile(
+                project: item,
+                onTap: () async {
+                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProjectDetailPage(projectId: item.id)));
+                  ref.read(feedProvider(_query).notifier).refresh();
+                },
+              ),
+            ],
+          );
+        },
+      );
+    }
+
+    return PScaffold(
+      title: '포마토',
+      largeTitle: true,
+      showBack: false,
+      actions: [
+        PGlassIconButton(
+          icon: Icons.search_rounded,
+          tooltip: '검색',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchPage())),
+        ),
+      ],
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: RefreshIndicator.adaptive(
+          edgeOffset: MediaQuery.paddingOf(context).top,
+          onRefresh: () => ref.read(feedProvider(_query).notifier).refresh(),
+          child: body,
         ),
       ),
-      floatingActionButton: AnimatedSwitcher(
-        duration: PMotion.fast,
-        child: _fabExtended
-            ? PFab(key: const ValueKey('ext'), label: '의뢰하기', onPressed: _write)
-            : FloatingActionButton(
-                key: const ValueKey('mini'),
-                backgroundColor: PColors.primary,
-                foregroundColor: Colors.white,
-                shape: const CircleBorder(),
-                onPressed: _write,
-                child: const Icon(Icons.add, size: 28),
-              ),
-      ),
-      body: Column(
-        children: [
-          const Divider(),
-          Expanded(child: _buildList(feed)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildList(FeedState feed) {
-    if (!feed.initialized && feed.loading) return const PLoading();
-    if (feed.error != null && feed.items.isEmpty) {
-      return ErrorRetryView(error: feed.error!, onRetry: () => ref.read(feedProvider(_query).notifier).refresh());
-    }
-    return RefreshIndicator(
-      color: PColors.primary,
-      onRefresh: () => ref.read(feedProvider(_query).notifier).refresh(),
-      child: feed.items.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                PEmptyState(
-                  icon: Icons.search_off_rounded,
-                  title: '아직 올라온 의뢰가 없어요',
-                  description: '첫 번째 의뢰를 올려보세요!',
-                  action: PButton(label: '의뢰하기', size: PButtonSize.medium, expand: false, onPressed: _write),
-                ),
-              ],
-            )
-          : ListView.separated(
-              controller: _scroll,
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 96),
-              itemCount: feed.items.length + (feed.hasMore ? 1 : 0),
-              separatorBuilder: (_, __) => const ListDivider(),
-              itemBuilder: (context, i) {
-                if (i >= feed.items.length) {
-                  return const Padding(padding: EdgeInsets.all(24), child: PLoading());
-                }
-                final p = feed.items[i];
-                return ProjectListTile(
-                  project: p,
-                  onTap: () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => ProjectDetailPage(projectId: p.id)),
-                    );
-                    ref.read(feedProvider(_query).notifier).refresh();
-                  },
-                );
-              },
-            ),
     );
   }
 }

@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
 import '../../../data/models/chat.dart';
@@ -10,10 +10,9 @@ import '../../../design/design.dart';
 import '../../providers/providers.dart';
 import '../../viewmodels/project_viewmodels.dart';
 import '../../viewmodels/session_viewmodel.dart';
-import '../../widgets/auth_guard.dart';
 import '../../widgets/project_widgets.dart';
-import '../project/project_detail_page.dart';
 import '../profile/user_profile_page.dart';
+import '../project/project_detail_page.dart';
 
 class ChatRoomPage extends ConsumerStatefulWidget {
   const ChatRoomPage({super.key, required this.roomId});
@@ -25,7 +24,6 @@ class ChatRoomPage extends ConsumerStatefulWidget {
 
 class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
   final _input = TextEditingController();
-  final _scroll = ScrollController();
   ChatRoomDetail? _room;
   Object? _error;
   List<ChatMessage> _messages = [];
@@ -43,18 +41,17 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
   void dispose() {
     _poll?.cancel();
     _input.dispose();
-    _scroll.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
     final repo = ref.read(chatRepositoryProvider);
     try {
-      final results = await Future.wait([repo.room(widget.roomId), repo.messages(widget.roomId)]);
+      final (room, messages) = await (repo.room(widget.roomId), repo.messages(widget.roomId)).wait;
       if (!mounted) return;
       setState(() {
-        _room = results[0] as ChatRoomDetail;
-        _messages = results[1] as List<ChatMessage>;
+        _room = room;
+        _messages = messages;
         _error = null;
       });
       _poll?.cancel();
@@ -71,22 +68,21 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
     } catch (_) {}
   }
 
+  List<ChatMessage> get _confirmed => _messages.where((m) => !m.pending && !m.failed).toList();
+  List<ChatMessage> get _local => _messages.where((m) => m.pending || m.failed).toList();
+
   Future<void> _fetchNew() async {
     if (_polling) return;
     _polling = true;
     try {
-      final confirmed = _messages.where((m) => !m.pending && !m.failed);
+      final confirmed = _confirmed;
       final after = confirmed.isEmpty ? null : confirmed.last.createdAtIso;
       final fresh = await ref.read(chatRepositoryProvider).messages(widget.roomId, after: after);
       if (!mounted || fresh.isEmpty) return;
       final known = _messages.map((m) => m.id).toSet();
       final added = fresh.where((m) => !known.contains(m.id)).toList();
       if (added.isEmpty) return;
-      setState(() {
-        final pending = _messages.where((m) => m.pending || m.failed).toList();
-        _messages = [..._messages.where((m) => !m.pending && !m.failed), ...added, ...pending];
-      });
-      // 시스템 메시지(수락/완료)가 오면 상단 의뢰 상태 갱신
+      setState(() => _messages = [..._confirmed, ...added, ..._local]);
       if (added.any((m) => m.isSystem)) _reloadRoom();
     } catch (_) {
     } finally {
@@ -98,36 +94,34 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
     final text = retry?.content ?? _input.text.trim();
     if (text.isEmpty) return;
     if (retry == null) _input.clear();
-    final myId = ref.read(myIdProvider);
     final temp = ChatMessage(
       id: retry?.id ?? 'temp-${_tempSeq++}',
       roomId: widget.roomId,
-      senderId: myId,
+      senderId: ref.read(myIdProvider),
       content: text,
       createdAt: DateTime.now(),
       pending: true,
     );
-    setState(() {
-      _messages = [..._messages.where((m) => m.id != temp.id), temp];
-    });
+    setState(() => _messages = [..._messages.where((m) => m.id != temp.id), temp]);
     try {
       final saved = await ref.read(chatRepositoryProvider).send(widget.roomId, text);
       if (!mounted) return;
       setState(() {
-        final withoutTemp = _messages.where((m) => m.id != temp.id && m.id != saved.id).toList();
-        final confirmed = withoutTemp.where((m) => !m.pending && !m.failed).toList();
-        final rest = withoutTemp.where((m) => m.pending || m.failed).toList();
-        _messages = [...confirmed, saved, ...rest];
+        final rest = _messages.where((m) => m.id != temp.id && m.id != saved.id).toList();
+        _messages = [
+          ...rest.where((m) => !m.pending && !m.failed),
+          saved,
+          ...rest.where((m) => m.pending || m.failed),
+        ];
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _messages = [
           for (final m in _messages)
-            if (m.id == temp.id)
-              ChatMessage(id: m.id, roomId: m.roomId, senderId: m.senderId, content: m.content, createdAt: m.createdAt, failed: true)
-            else
-              m,
+            m.id == temp.id
+                ? ChatMessage(id: m.id, roomId: m.roomId, senderId: m.senderId, content: m.content, createdAt: m.createdAt, failed: true)
+                : m,
         ];
       });
     }
@@ -139,7 +133,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
     final ok = await showPConfirm(
       context,
       title: '${room.partner.nickname}님을 선택할까요?',
-      description: '선택하면 작업이 시작되고, 다른 지원자는 미선택 처리돼요.',
+      description: '선택하면 작업이 시작되고,\n다른 지원자는 미선택 처리돼요.',
       confirmLabel: '선택하기',
     );
     if (!ok) return;
@@ -149,66 +143,72 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
       await _reloadRoom();
       await _fetchNew();
     } catch (e) {
-      if (mounted) showPToast(context, e.toString());
+      if (mounted) showPToast(context, e.toString(), icon: Icons.error_rounded);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final room = _room;
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: room == null
-            ? null
-            : GestureDetector(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => UserProfilePage(userId: room.partner.id)),
-                ),
-                child: Column(
-                  children: [
-                    Text(room.partner.nickname, style: PTypo.subtitle2),
-                    Text(room.isClient ? '지원자' : '의뢰인', style: PTypo.caption2),
-                  ],
-                ),
-              ),
-      ),
+    return PScaffold(
+      title: room?.partner.nickname,
+      actions: [
+        if (room != null)
+          PPressable(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => UserProfilePage(userId: room.partner.id))),
+            semanticLabel: '${room.partner.nickname} 프로필',
+            child: PGlass(
+              circle: true,
+              width: 44,
+              height: 44,
+              padding: const EdgeInsets.all(4),
+              child: PAvatar(imageUrl: room.partner.profileImage, name: room.partner.nickname, size: 36),
+            ),
+          ),
+      ],
+      bottomBarHeight: 56,
+      bottomBar: room == null ? null : _InputBar(controller: _input, onSend: () => _send()),
       body: _error != null
-          ? ErrorRetryView(error: _error!, onRetry: _load)
+          ? PErrorState(error: _error!, onRetry: _load)
           : room == null
               ? const PLoading()
-              : Column(
-                  children: [
-                    _ProjectHeader(room: room, onAccept: _accept),
-                    Expanded(child: _buildMessages()),
-                    _InputBar(controller: _input, onSend: _send),
-                  ],
+              // Builder: PScaffold 가 전달하는 바 여백(MediaQuery)을 읽기 위해
+              : Builder(
+                  builder: (inner) => Stack(
+                    children: [
+                      Positioned.fill(child: _buildMessages(inner, room)),
+                      Positioned(
+                        left: PSpace.gutter,
+                        right: PSpace.gutter,
+                        top: MediaQuery.paddingOf(inner).top + 4,
+                        child: _ProjectHeader(room: room, onAccept: _accept),
+                      ),
+                    ],
+                  ),
                 ),
     );
   }
 
-  Widget _buildMessages() {
+  Widget _buildMessages(BuildContext context, ChatRoomDetail room) {
     final myId = ref.watch(myIdProvider);
     final msgs = _messages.reversed.toList();
+    final insets = MediaQuery.paddingOf(context);
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: ListView.builder(
-        controller: _scroll,
         reverse: true,
-        padding: const EdgeInsets.fromLTRB(PSpace.gutter, 12, PSpace.gutter, 12),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        // reverse 리스트: bottom 이 시작점. 상단엔 고정 헤더 높이만큼 더 띄운다.
+        padding: EdgeInsets.fromLTRB(PSpace.gutter, insets.bottom, PSpace.gutter, insets.top + 84),
         itemCount: msgs.length,
         itemBuilder: (context, i) {
           final m = msgs[i];
           final older = i + 1 < msgs.length ? msgs[i + 1] : null;
           final newer = i > 0 ? msgs[i - 1] : null;
           final showDate = older == null || !_sameDay(older.createdAt, m.createdAt);
-          final showTime = newer == null ||
-              newer.senderId != m.senderId ||
-              newer.createdAt.difference(m.createdAt).inMinutes >= 1;
+          final showTime = newer == null || newer.senderId != m.senderId || newer.createdAt.difference(m.createdAt).inMinutes >= 1;
           final firstOfGroup = older == null || older.senderId != m.senderId || showDate;
+          final lastOfGroup = newer == null || newer.senderId != m.senderId;
 
           return Column(
             children: [
@@ -220,10 +220,11 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
                   message: m,
                   mine: m.senderId == myId,
                   showTime: showTime,
-                  topGap: firstOfGroup ? 12 : 4,
-                  partner: _room!.partner.nickname,
-                  partnerImage: _room!.partner.profileImage,
-                  showAvatar: firstOfGroup,
+                  topGap: firstOfGroup ? 12 : 3,
+                  tail: lastOfGroup,
+                  partner: room.partner.nickname,
+                  partnerImage: room.partner.profileImage,
+                  showAvatar: lastOfGroup,
                   onRetry: m.failed ? () => _send(m) : null,
                 ),
             ],
@@ -243,46 +244,40 @@ class _ProjectHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = room.project;
-    final canAccept = room.isClient && p.status == ProjectStatus.open && room.proposalStatus == ProposalStatus.pending;
-    return Material(
-      color: PColors.bgLayerDefault,
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ProjectDetailPage(projectId: p.id)),
-        ),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: PSpace.gutter, vertical: 10),
-          decoration: const BoxDecoration(
-            border: Border(
-              top: BorderSide(color: PColors.strokeDivider),
-              bottom: BorderSide(color: PColors.strokeDivider),
-            ),
-          ),
-          child: Row(
-            children: [
-              CategoryThumb(p.category, size: 40),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      PBadge(p.status.label, tone: p.status.tone),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text(p.title, style: PTypo.label2, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    ]),
-                    const SizedBox(height: 2),
-                    Text(
-                      room.proposalPrice != null ? '제안 ${formatWon(room.proposalPrice!)} · 예산 ${formatWon(p.budget)}' : '예산 ${formatWon(p.budget)}',
-                      style: PTypo.caption1,
-                    ),
-                  ],
-                ),
+    final p = context.p;
+    final pr = room.project;
+    final canAccept = room.isClient && pr.status == ProjectStatus.open && room.proposalStatus == ProposalStatus.pending;
+    return PPressable(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProjectDetailPage(projectId: pr.id))),
+      haptic: false,
+      pressedScale: 0.98,
+      semanticLabel: '의뢰 보기: ${pr.title}',
+      child: PGlass(
+        borderRadius: BorderRadius.circular(PRadius.xl),
+        padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+        child: Row(
+          children: [
+            CategoryThumb(pr.category, size: 44),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    PBadge(pr.status.label, tone: pr.status.tone),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(pr.title, style: PTypo.subheadStrong.c(p.fg), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  ]),
+                  const SizedBox(height: 3),
+                  Text(
+                    room.proposalPrice != null ? '제안 ${formatWon(room.proposalPrice!)} · 예산 ${formatWon(pr.budget)}' : '예산 ${formatWon(pr.budget)}',
+                    style: PTypo.caption.c(p.fgSecondary),
+                  ),
+                ],
               ),
-              if (canAccept) PButton(label: '선택하기', size: PButtonSize.small, expand: false, onPressed: onAccept),
-            ],
-          ),
+            ),
+            if (canAccept) PButton(label: '선택', size: PButtonSize.small, expand: false, onPressed: onAccept),
+          ],
         ),
       ),
     );
@@ -296,12 +291,14 @@ class _DateDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const week = ['월', '화', '수', '목', '금', '토', '일'];
+    final p = context.p;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Center(
-        child: Text(
-          '${date.year}년 ${date.month}월 ${date.day}일 ${week[date.weekday - 1]}요일',
-          style: PTypo.caption2,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.full)),
+          child: Text('${date.month}월 ${date.day}일 ${week[date.weekday - 1]}요일', style: PTypo.caption.c(p.fgSecondary)),
         ),
       ),
     );
@@ -314,15 +311,17 @@ class _SystemMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.p;
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      padding: const EdgeInsets.all(16),
       width: double.infinity,
       decoration: BoxDecoration(
-        color: PColors.primaryLow,
-        borderRadius: BorderRadius.circular(PRadius.r12),
+        color: p.primarySoft,
+        borderRadius: BorderRadius.circular(PRadius.lg),
+        border: Border.all(color: p.primary.withValues(alpha: 0.15)),
       ),
-      child: Text(message.content, style: PTypo.body2.copyWith(color: PColors.fgNeutralSubtle)),
+      child: Text(message.content, style: PTypo.subhead.c(p.fg)),
     );
   }
 }
@@ -333,6 +332,7 @@ class _Bubble extends StatelessWidget {
     required this.mine,
     required this.showTime,
     required this.topGap,
+    required this.tail,
     required this.partner,
     required this.showAvatar,
     this.partnerImage,
@@ -343,6 +343,7 @@ class _Bubble extends StatelessWidget {
   final bool mine;
   final bool showTime;
   final double topGap;
+  final bool tail;
   final String partner;
   final String? partnerImage;
   final bool showAvatar;
@@ -350,34 +351,39 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxWidth = MediaQuery.of(context).size.width * 0.68;
+    final p = context.p;
+    final maxWidth = MediaQuery.sizeOf(context).width * 0.7;
+    const r = Radius.circular(20);
+    const small = Radius.circular(6);
     final bubble = Container(
       constraints: BoxConstraints(maxWidth: maxWidth),
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: mine ? PColors.primary : PColors.bgLayerFill,
-        borderRadius: BorderRadius.circular(18),
+        gradient: mine
+            ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [PScale.orange400, p.primary])
+            : null,
+        color: mine ? null : p.fill,
+        borderRadius: BorderRadius.only(
+          topLeft: r,
+          topRight: r,
+          bottomLeft: !mine && tail ? small : r,
+          bottomRight: mine && tail ? small : r,
+        ),
       ),
-      child: Text(
-        message.content,
-        style: PTypo.body1.copyWith(color: mine ? Colors.white : PColors.fgNeutral, height: 1.4),
-      ),
+      child: Text(message.content, style: PTypo.body.copyWith(color: mine ? Colors.white : p.fg, height: 1.4)),
     );
 
-    Widget meta;
+    final Widget meta;
     if (message.failed) {
-      meta = GestureDetector(
-        onTap: onRetry,
-        child: const Icon(Icons.error_outline_rounded, color: PColors.danger, size: 18),
+      meta = Semantics(
+        button: true,
+        label: '다시 보내기',
+        child: GestureDetector(onTap: onRetry, child: Icon(Icons.error_rounded, color: p.danger, size: 20)),
       );
     } else if (message.pending) {
-      meta = const SizedBox(
-        width: 12,
-        height: 12,
-        child: CircularProgressIndicator(strokeWidth: 1.5, color: PColors.fgPlaceholder),
-      );
+      meta = SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5, color: p.fgTertiary));
     } else if (showTime) {
-      meta = Text(formatTime(message.createdAt), style: PTypo.caption2.copyWith(fontSize: 11));
+      meta = Text(formatTime(message.createdAt), style: PTypo.caption2.copyWith(color: p.fgTertiary, fontWeight: FontWeight.w500));
     } else {
       meta = const SizedBox.shrink();
     }
@@ -390,10 +396,7 @@ class _Bubble extends StatelessWidget {
         children: mine
             ? [meta, const SizedBox(width: 6), bubble]
             : [
-                SizedBox(
-                  width: 36,
-                  child: showAvatar ? PAvatar(imageUrl: partnerImage, name: partner, size: 32) : null,
-                ),
+                SizedBox(width: 32, child: showAvatar ? PAvatar(imageUrl: partnerImage, name: partner, size: 30) : null),
                 const SizedBox(width: 6),
                 bubble,
                 const SizedBox(width: 6),
@@ -404,71 +407,64 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-class _InputBar extends StatefulWidget {
+/// 떠 있는 유리 입력 캡슐
+class _InputBar extends StatelessWidget {
   const _InputBar({required this.controller, required this.onSend});
   final TextEditingController controller;
-  final Future<void> Function([ChatMessage?]) onSend;
+  final VoidCallback onSend;
 
-  @override
-  State<_InputBar> createState() => _InputBarState();
-}
-
-class _InputBarState extends State<_InputBar> {
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: PColors.bgLayerDefault,
-        border: Border(top: BorderSide(color: PColors.strokeDivider)),
-      ),
-      padding: const EdgeInsets.fromLTRB(PSpace.gutter, 8, 8, 8),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: PColors.bgLayerFill,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: TextField(
-                  controller: widget.controller,
-                  minLines: 1,
-                  maxLines: 4,
-                  maxLength: 1000,
-                  onChanged: (_) => setState(() {}),
-                  style: PTypo.body1,
-                  textInputAction: TextInputAction.newline,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    counterText: '',
-                    border: InputBorder.none,
-                    hintText: '메시지 보내기',
-                    hintStyle: PTypo.body1.copyWith(color: PColors.fgPlaceholder),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
+    final p = context.p;
+    return PGlass(
+      borderRadius: BorderRadius.circular(PRadius.xl),
+      padding: const EdgeInsets.fromLTRB(18, 4, 5, 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Material(
+              type: MaterialType.transparency,
+              child: TextField(
+                controller: controller,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: 1000,
+                style: PTypo.body.c(p.fg),
+                cursorColor: p.primary,
+                textInputAction: TextInputAction.newline,
+                decoration: InputDecoration(
+                  isDense: true,
+                  counterText: '',
+                  border: InputBorder.none,
+                  hintText: '메시지 보내기',
+                  hintStyle: PTypo.body.c(p.fgPlaceholder),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                 ),
               ),
             ),
-            ValueListenableBuilder(
-              valueListenable: widget.controller,
-              builder: (_, value, __) {
-                final enabled = value.text.trim().isNotEmpty;
-                return IconButton(
-                  tooltip: '보내기',
-                  onPressed: enabled ? () => widget.onSend() : null,
-                  icon: Icon(
-                    Icons.send_rounded,
-                    color: enabled ? PColors.primary : PColors.fgDisabled,
+          ),
+          ValueListenableBuilder(
+            valueListenable: controller,
+            builder: (_, value, _) {
+              final enabled = value.text.trim().isNotEmpty;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: AnimatedOpacity(
+                  duration: PMotion.fast,
+                  opacity: enabled ? 1 : 0.4,
+                  child: PGlassIconButton(
+                    icon: Icons.arrow_upward_rounded,
+                    tooltip: '보내기',
+                    size: 40,
+                    tinted: true,
+                    onTap: enabled ? onSend : null,
                   ),
-                );
-              },
-            ),
-          ],
-        ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

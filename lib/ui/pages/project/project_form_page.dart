@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
 import '../../../data/models/category.dart';
@@ -22,7 +22,7 @@ class _ProjectFormPageState extends ConsumerState<ProjectFormPage> {
   late final _title = TextEditingController(text: widget.initial?.title);
   late final _description = TextEditingController(text: widget.initial?.description);
   late final _budget = TextEditingController(
-    text: widget.initial == null ? '' : ThousandsFormatter().formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: '${widget.initial!.budget}')).text,
+    text: widget.initial == null ? '' : ThousandsFormatter.format(widget.initial!.budget),
   );
   late ProjectCategory? _category = widget.initial?.category;
   late bool _negotiable = widget.initial?.negotiable ?? false;
@@ -40,30 +40,8 @@ class _ProjectFormPageState extends ConsumerState<ProjectFormPage> {
     super.dispose();
   }
 
-  String? get _titleError {
-    if (!_submitted) return null;
-    final t = _title.text.trim();
-    if (t.length < 2) return '제목을 2자 이상 입력해주세요';
-    return null;
-  }
-
-  String? get _budgetError {
-    if (!_submitted) return null;
-    if (parseWon(_budget.text) == null) return '예산을 입력해주세요';
-    return null;
-  }
-
-  String? get _descriptionError {
-    if (!_submitted) return null;
-    if (_description.text.trim().length < 10) return '어떤 작업인지 10자 이상 설명해주세요';
-    return null;
-  }
-
   bool get _valid =>
-      _title.text.trim().length >= 2 &&
-      _category != null &&
-      parseWon(_budget.text) != null &&
-      _description.text.trim().length >= 10;
+      _title.text.trim().length >= 2 && _category != null && parseWon(_budget.text) != null && _description.text.trim().length >= 10;
 
   Future<void> _pickDeadline() async {
     final now = DateTime.now();
@@ -82,7 +60,7 @@ class _ProjectFormPageState extends ConsumerState<ProjectFormPage> {
   Future<void> _submit() async {
     setState(() => _submitted = true);
     if (!_valid) {
-      if (_category == null) showPToast(context, '카테고리를 선택해주세요');
+      showPToast(context, _category == null ? '분야를 선택해주세요' : '입력 내용을 확인해주세요', icon: Icons.info_rounded);
       return;
     }
     setState(() => _saving = true);
@@ -103,7 +81,7 @@ class _ProjectFormPageState extends ConsumerState<ProjectFormPage> {
         Navigator.of(context).pop(result.id);
       }
     } catch (e) {
-      if (mounted) showPToast(context, e.toString());
+      if (mounted) showPToast(context, e.toString(), icon: Icons.error_rounded);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -111,45 +89,36 @@ class _ProjectFormPageState extends ConsumerState<ProjectFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? '의뢰 수정' : '의뢰하기'),
-        leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(context)),
-      ),
+    final p = context.p;
+    return PScaffold(
+      title: _isEdit ? '의뢰 수정' : '의뢰하기',
+      closeIcon: true,
+      bottomBar: PButton(label: _isEdit ? '수정 완료' : '의뢰 올리기', loading: _saving, onPressed: _submit),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(PSpace.gutter, 8, PSpace.gutter, 32),
+        child: PListView(h: 20, top: 8,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             PTextField(
               controller: _title,
               label: '제목',
               hint: '예) 베이커리 로고 디자인',
               maxLength: 60,
-              errorText: _titleError,
+              errorText: _submitted && _title.text.trim().length < 2 ? '제목을 2자 이상 입력해주세요' : null,
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 24),
-            Text('분야', style: PTypo.label2),
-            const SizedBox(height: 10),
+            Padding(padding: const EdgeInsets.only(left: 4, bottom: 10), child: Text('분야', style: PTypo.subheadStrong.c(p.fgSecondary))),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 for (final c in ProjectCategory.values)
-                  PChip(
-                    label: c.label,
-                    icon: c.icon,
-                    selected: _category == c,
-                    onTap: () => setState(() => _category = c),
-                  ),
+                  PChip(label: c.label, icon: c.icon, selected: _category == c, onTap: () => setState(() => _category = c)),
               ],
             ),
             if (_submitted && _category == null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text('분야를 선택해주세요', style: PTypo.caption1.copyWith(color: PColors.danger)),
-              ),
+              Padding(padding: const EdgeInsets.only(left: 4, top: 6), child: Text('분야를 선택해주세요', style: PTypo.footnote.c(p.danger))),
             const SizedBox(height: 24),
             PTextField(
               controller: _budget,
@@ -158,43 +127,36 @@ class _ProjectFormPageState extends ConsumerState<ProjectFormPage> {
               suffixText: '원',
               keyboardType: TextInputType.number,
               inputFormatters: [ThousandsFormatter()],
-              errorText: _budgetError,
+              errorText: _submitted && parseWon(_budget.text) == null ? '예산을 입력해주세요' : null,
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 10),
-            _Checkbox(
-              label: '금액 협의 가능',
-              value: _negotiable,
-              onChanged: (v) => setState(() => _negotiable = v),
-            ),
+            const SizedBox(height: 12),
+            PCheck(label: '금액 협의 가능', value: _negotiable, onChanged: (v) => setState(() => _negotiable = v)),
             const SizedBox(height: 24),
-            Text('마감일 (선택)', style: PTypo.label2),
-            const SizedBox(height: 8),
-            InkWell(
+            Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: Text('마감일 (선택)', style: PTypo.subheadStrong.c(p.fgSecondary))),
+            PPressable(
               onTap: _pickDeadline,
-              borderRadius: BorderRadius.circular(PRadius.r8),
+              semanticLabel: '마감일 선택',
+              pressedScale: 0.98,
               child: Container(
-                height: 50,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  border: Border.all(color: PColors.strokeStrong),
-                  borderRadius: BorderRadius.circular(PRadius.r8),
-                ),
+                height: 52,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.md)),
                 child: Row(
                   children: [
+                    Icon(Icons.calendar_month_rounded, size: 20, color: p.fgSecondary),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        _deadline == null ? '날짜를 선택하세요' : '${formatDate(_deadline!)} (${dDay(_deadline)})',
-                        style: PTypo.body1.copyWith(color: _deadline == null ? PColors.fgPlaceholder : PColors.fgNeutral),
+                        _deadline == null ? '날짜를 선택하세요' : '${formatDate(_deadline!)}  ·  ${dDay(_deadline)}',
+                        style: PTypo.body.c(_deadline == null ? p.fgPlaceholder : p.fg),
                       ),
                     ),
                     if (_deadline != null)
                       GestureDetector(
                         onTap: () => setState(() => _deadline = null),
-                        child: const Icon(Icons.close_rounded, size: 20, color: PColors.fgNeutralMuted),
-                      )
-                    else
-                      const Icon(Icons.calendar_today_outlined, size: 18, color: PColors.fgNeutralMuted),
+                        child: Icon(Icons.cancel_rounded, size: 20, color: p.fgTertiary),
+                      ),
                   ],
                 ),
               ),
@@ -203,54 +165,15 @@ class _ProjectFormPageState extends ConsumerState<ProjectFormPage> {
             PTextField(
               controller: _description,
               label: '자세한 설명',
-              hint: '작업 내용, 원하는 스타일, 참고 자료, 전달할 결과물 형식 등을 적어주세요.\n자세할수록 좋은 지원서를 받을 수 있어요.',
-              maxLines: 10,
-              minLines: 8,
+              hint: '작업 내용, 원하는 스타일, 참고 자료, 결과물 형식 등을 적어주세요.\n자세할수록 좋은 지원서를 받을 수 있어요.',
+              maxLines: 12,
+              minLines: 7,
               maxLength: 3000,
-              errorText: _descriptionError,
+              errorText: _submitted && _description.text.trim().length < 10 ? '어떤 작업인지 10자 이상 설명해주세요' : null,
               onChanged: (_) => setState(() {}),
             ),
           ],
         ),
-      ),
-      bottomNavigationBar: PBottomBar(
-        child: PButton(
-          label: _isEdit ? '수정 완료' : '의뢰 올리기',
-          loading: _saving,
-          onPressed: _submit,
-        ),
-      ),
-    );
-  }
-}
-
-class _Checkbox extends StatelessWidget {
-  const _Checkbox({required this.label, required this.value, required this.onChanged});
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => onChanged(!value),
-      child: Row(
-        children: [
-          AnimatedContainer(
-            duration: PMotion.fast,
-            width: 22,
-            height: 22,
-            decoration: BoxDecoration(
-              color: value ? PColors.primary : PColors.bgLayerDefault,
-              borderRadius: BorderRadius.circular(PRadius.r6),
-              border: Border.all(color: value ? PColors.primary : PColors.strokeStrong, width: 1.5),
-            ),
-            child: value ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
-          ),
-          const SizedBox(width: 8),
-          Text(label, style: PTypo.body2),
-        ],
       ),
     );
   }

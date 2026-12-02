@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../data/models/user.dart';
 import '../../../design/design.dart';
@@ -34,18 +35,14 @@ class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
   Future<void> _submit() async {
     setState(() => _saving = true);
     try {
-      await ref.read(projectRepositoryProvider).review(
-            widget.projectId,
-            rating: _rating,
-            content: _content.text.trim(),
-          );
+      await ref.read(projectRepositoryProvider).review(widget.projectId, rating: _rating, content: _content.text.trim());
       ref.invalidate(userProfileProvider(widget.target.id));
       if (mounted) {
-        showPToast(context, '후기를 남겼어요. 감사합니다!');
+        showPToast(context, '후기를 남겼어요. 감사합니다!', icon: Icons.favorite_rounded);
         Navigator.pop(context, true);
       }
     } catch (e) {
-      if (mounted) showPToast(context, e.toString());
+      if (mounted) showPToast(context, e.toString(), icon: Icons.error_rounded);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -53,49 +50,50 @@ class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.p;
     final t = widget.target;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('후기 남기기'),
-        leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(context)),
-      ),
+    return PScaffold(
+      title: '후기 남기기',
+      closeIcon: true,
+      bottomBar: PButton(label: '후기 남기기', loading: _saving, onPressed: _valid ? _submit : null),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
-        child: ListView(
-          padding: const EdgeInsets.all(PSpace.gutter),
+        child: PListView(h: 20, top: 12,
           children: [
-            const SizedBox(height: 12),
-            Center(child: PAvatar(imageUrl: t.profileImage, name: t.nickname, size: 64)),
-            const SizedBox(height: 14),
-            Text('${t.nickname}님과의\n거래는 어떠셨나요?', style: PTypo.title3, textAlign: TextAlign.center),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 1; i <= 5; i++)
-                  GestureDetector(
-                    onTap: () => setState(() => _rating = i),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: AnimatedScale(
-                        scale: i <= _rating ? 1.1 : 1,
-                        duration: PMotion.fast,
-                        child: Icon(
-                          Icons.star_rounded,
-                          size: 44,
-                          color: i <= _rating ? PScale.yellow500 : PScale.gray300,
+            Center(child: PAvatar(imageUrl: t.profileImage, name: t.nickname, size: 72)),
+            const SizedBox(height: 16),
+            Text('${t.nickname}님과의\n거래는 어떠셨나요?', style: PTypo.title2.c(p.fg), textAlign: TextAlign.center),
+            const SizedBox(height: 24),
+            Semantics(
+              label: '별점 $_rating점',
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 1; i <= 5; i++)
+                    PPressable(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        setState(() => _rating = i);
+                      },
+                      haptic: false,
+                      semanticLabel: '$i점',
+                      pressedScale: 0.8,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: AnimatedScale(
+                          scale: i <= _rating ? 1.12 : 1,
+                          duration: PMotion.slow,
+                          curve: PMotion.spring,
+                          child: Icon(Icons.star_rounded, size: 48, color: i <= _rating ? PScale.yellow : p.fillStrong),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 8),
-            SizedBox(
-              height: 20,
-              child: Text(_labels[_rating], style: PTypo.label2.copyWith(color: PColors.fgBrand), textAlign: TextAlign.center),
-            ),
-            const SizedBox(height: 24),
+            SizedBox(height: 22, child: Text(_labels[_rating], style: PTypo.headline.c(p.fgBrand), textAlign: TextAlign.center)),
+            const SizedBox(height: 20),
             PTextField(
               controller: _content,
               hint: '소통, 일정, 결과물 등 좋았던 점을 남겨주세요',
@@ -106,9 +104,6 @@ class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
             ),
           ],
         ),
-      ),
-      bottomNavigationBar: PBottomBar(
-        child: PButton(label: '후기 남기기', loading: _saving, onPressed: _valid ? _submit : null),
       ),
     );
   }

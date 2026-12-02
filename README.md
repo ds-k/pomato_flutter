@@ -37,13 +37,23 @@ lib/
   ui/          pages, viewmodels(Riverpod), widgets
 ```
 
-### Pomato Seed 디자인 시스템
+### Pomato Glass 디자인 시스템
 
-당근 SEED 디자인 시스템의 구조(스케일 팔레트 → 시맨틱 토큰 → 컴포넌트)를 참고해 포마토 오렌지(`#FF5F02`)로 맞춘 자체 시스템입니다.
-화면 코드는 `import 'package:pomato_flutter/design/design.dart';` 하나로 사용합니다.
+포마토 오렌지(`#FF5F02`) × **iOS 26 Liquid Glass** 스타일의 자체 디자인 시스템입니다. 라이트/다크 모드를 지원하고(나의 포마토 → 화면), 모든 화면은 `import 'package:pomato_flutter/design/design.dart';` 하나로 사용합니다.
 
-- **토큰** `tokens.dart`: `PScale`(팔레트) · `PColors`(fg/bg/stroke/status 시맨틱) · `PTypo`(Pretendard 타입 스케일) · `PRadius` · `PSpace` · `PMotion`
-- **컴포넌트**: `PButton`(primary/primaryLow/secondary/outline/danger/ghost × large/medium/small), `PBottomBar`, `PFab`, `PTextField`, `PChip`, `PBadge`, `PTag`, `PAvatar`, `PTabBar`, `PListTile`, `PRating`, `PEmptyState`, `showPToast`, `showPConfirm`, `showPBottomSheet`, `showPActionSheet`
+- **재질 `PGlass`**: 배경 blur + 채도 증폭(vibrancy) + 위→아래 광택 + 빛을 받는 스펙큘러 림 + 부유 그림자. 셰이더 없이 만들어 Impeller / Skia / Web 모두에서 동작합니다. `regular / clear / tinted` 3가지.
+- **레이아웃**: `PScaffold` — 투명 내비게이션 바 위에 떠 있는 유리 버튼, 스크롤 엣지 페이드, Large Title, 떠 있는 하단 액션바. 콘텐츠는 바 아래까지 흐르고, 여백은 MediaQuery padding 으로 전달됩니다(직접 padding 을 줄 땐 `PListView`).
+- **내비게이션**: `PFloatingTabBar` — 떠 있는 유리 캡슐 + 미끄러지는 선택 렌즈 + 분리된 원형 액션 버튼(의뢰하기).
+- **토큰** `tokens.dart`: `PScale` → `PPalette`(라이트/다크 시맨틱, `context.p`) · `PTypo`(iOS 타입 스케일) · `PRadius`(동심원 코너) · `PSpace` · `PMotion`
+- **컴포넌트**: `PButton`(primary 유리/glass/tinted/secondary/plain/destructive, 캡슐), `PGlassIconButton`, `PPressable`(눌림 탄성 + 햅틱), `PTextField`, `PChip`, `PSegmented`, `PCheck`, `PBadge`, `PTag`, `PAvatar`, `PCard`, `PListGroup`/`PListRow`, `PEmptyState`, `PErrorState`, `showPToast`(상단 유리 캡슐), `showPConfirm`, `showPSheet`(플로팅 유리 시트), `showPActionSheet`
+
+> 렌즈처럼 빛이 굴절되는 효과는 Impeller 전용 셰이더가 필요해 넣지 않았습니다. 필요하면 iOS 에서만 `liquid_glass_renderer` 로 `PGlass` 내부를 교체하면 됩니다.
+
+### 버전
+
+Flutter 3.50 / Dart 3.14 · Riverpod 3 · google_sign_in 7 · sign_in_with_apple 8 · flutter_secure_storage 11 · material_ui / cupertino_ui (Flutter 3.47+ 에서 분리된 공식 패키지)
+
+Google 로그인(google_sign_in 7)은 서버가 검증하는 Web Client ID 가 필요합니다: `--dart-define=GOOGLE_SERVER_CLIENT_ID=...` (iOS 는 `GOOGLE_IOS_CLIENT_ID` 또는 Info.plist 의 GIDClientID).
 
 ## 테스트
 

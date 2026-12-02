@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
 import '../../core/token_storage.dart';
@@ -22,18 +22,7 @@ final dioProvider = Provider<Dio>((ref) {
   );
 });
 
-final authRepositoryProvider = Provider<IAuthRepository>(
-  (ref) => AuthRepository(ref.read(dioProvider)),
-);
-
-final userRepositoryProvider = Provider<IUserRepository>(
-  (ref) => UserRepository(ref.read(dioProvider)),
-);
-
-final projectRepositoryProvider = Provider<IProjectRepository>(
-  (ref) => ProjectRepository(ref.read(dioProvider)),
-);
-
-final chatRepositoryProvider = Provider<IChatRepository>(
-  (ref) => ChatRepository(ref.read(dioProvider)),
-);
+final authRepositoryProvider = Provider<IAuthRepository>((ref) => AuthRepository(ref.read(dioProvider)));
+final userRepositoryProvider = Provider<IUserRepository>((ref) => UserRepository(ref.read(dioProvider)));
+final projectRepositoryProvider = Provider<IProjectRepository>((ref) => ProjectRepository(ref.read(dioProvider)));
+final chatRepositoryProvider = Provider<IChatRepository>((ref) => ChatRepository(ref.read(dioProvider)));

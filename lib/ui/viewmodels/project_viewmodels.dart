@@ -48,12 +48,17 @@ class FeedState {
 }
 
 /// 홈/검색 의뢰 피드 (카테고리·검색어 조합별 커서 페이지네이션)
-class FeedViewModel extends AutoDisposeFamilyNotifier<FeedState, FeedQuery> {
+class FeedViewModel extends Notifier<FeedState> {
+  FeedViewModel(this.arg);
+  final FeedQuery arg;
+
   @override
-  FeedState build(FeedQuery arg) {
+  FeedState build() {
     // 로그인 상태가 바뀌면 isLiked 등을 다시 받아온다
     ref.watch(myIdProvider);
-    Future.microtask(refresh);
+    Future.microtask(() {
+      if (ref.mounted) refresh();
+    });
     return const FeedState(loading: true);
   }
 
@@ -61,8 +66,10 @@ class FeedViewModel extends AutoDisposeFamilyNotifier<FeedState, FeedQuery> {
     state = state.copyWith(loading: true, clearError: true);
     try {
       final page = await ref.read(projectRepositoryProvider).list(category: arg.category, query: arg.query);
+      if (!ref.mounted) return;
       state = FeedState(items: page.items, nextCursor: page.nextCursor, initialized: true);
     } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(loading: false, error: e.toString(), initialized: true);
     }
   }
@@ -74,6 +81,7 @@ class FeedViewModel extends AutoDisposeFamilyNotifier<FeedState, FeedQuery> {
       final page = await ref
           .read(projectRepositoryProvider)
           .list(category: arg.category, query: arg.query, cursor: state.nextCursor);
+      if (!ref.mounted) return;
       state = state.copyWith(
         items: [...state.items, ...page.items],
         nextCursor: page.nextCursor,
@@ -81,7 +89,7 @@ class FeedViewModel extends AutoDisposeFamilyNotifier<FeedState, FeedQuery> {
         loadingMore: false,
       );
     } catch (_) {
-      state = state.copyWith(loadingMore: false);
+      if (ref.mounted) state = state.copyWith(loadingMore: false);
     }
   }
 }
