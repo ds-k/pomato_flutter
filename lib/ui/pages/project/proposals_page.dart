@@ -33,7 +33,7 @@ class ProposalsPage extends ConsumerWidget {
             children: [
               const PLargeTitle('지원자'),
               if (list.isEmpty)
-                const PEmptyState(icon: Icons.person_search_rounded, title: '아직 지원자가 없어요', description: '지원서가 도착하면 채팅으로 알려드릴게요')
+                const PEmptyState(icon: Icons.person_search_rounded, title: '아직 지원자가 없어요', mood: PomatoMood.sleepy, description: '지원서가 도착하면 채팅으로 알려드릴게요')
               else ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),

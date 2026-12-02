@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/models/category.dart';
@@ -30,21 +29,15 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.p;
     final feed = ref.watch(feedProvider(_query));
 
     final header = [
       PLargeTitle(
         '포마토',
         subtitle: '오늘 올라온 작은 의뢰들',
-        leading: Padding(
-          padding: const EdgeInsets.only(bottom: 22),
-          child: SvgPicture.asset(
-            'assets/images/logo/appbar_logo.svg',
-            height: 22,
-            colorFilter: ColorFilter.mode(p.primary, BlendMode.srcIn),
-            semanticsLabel: '포마토 로고',
-          ),
+        leading: const Padding(
+          padding: EdgeInsets.only(bottom: 14),
+          child: PMascot(size: 46, mood: PomatoMood.happy, animate: true, semanticLabel: '포마토 로고'),
         ),
       ),
       SizedBox(
@@ -83,7 +76,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           ...header,
           const PEmptyState(
             icon: Icons.search_off_rounded,
-            title: '아직 올라온 의뢰가 없어요',
+            title: '아직 올라온 의뢰가 없어요', mood: PomatoMood.wow,
             description: '아래 + 버튼으로 첫 의뢰를 올려보세요',
           ),
         ],

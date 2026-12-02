@@ -1,7 +1,7 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:material_ui/material_ui.dart';
 
 import '../glass.dart';
+import '../mascot.dart';
 import '../tokens.dart';
 import 'buttons.dart';
 
@@ -78,27 +78,24 @@ class PAvatar extends StatelessWidget {
   final String? name;
   final double size;
 
-  static const _gradients = [
-    [Color(0xFFFFB067), PScale.orange500],
-    [Color(0xFF7DDFA0), Color(0xFF1FA463)],
-    [Color(0xFF7FB6FF), PScale.blue],
-    [Color(0xFFC79BFF), PScale.indigo],
-    [Color(0xFFFF9EB5), PScale.pink],
-    [Color(0xFF8BE3EE), PScale.teal],
+  static const _colors = [
+    PScale.orange500,
+    Color(0xFF1FA463),
+    PScale.blue,
+    PScale.indigo,
+    Color(0xFFF0457A),
+    Color(0xFF1593B0),
   ];
 
   @override
   Widget build(BuildContext context) {
     final n = (name ?? '').trim();
-    final idx = n.isEmpty ? 0 : n.codeUnits.fold<int>(0, (a, b) => a + b) % _gradients.length;
+    final idx = n.isEmpty ? 0 : n.codeUnits.fold<int>(0, (a, b) => a + b) % _colors.length;
     final fallback = Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: _gradients[idx]),
-      ),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: _colors[idx]),
       child: Text(
         n.isEmpty ? '?' : n.characters.first,
         style: PTypo.headline.copyWith(color: Colors.white, fontSize: size * 0.42, fontWeight: FontWeight.w700),
@@ -138,16 +135,25 @@ class PLoading extends StatelessWidget {
   const PLoading({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(child: CupertinoActivityIndicator(radius: 12));
+  Widget build(BuildContext context) => const Center(child: PMascotLoader());
 }
 
-/// 빈 화면/에러 상태
+/// 빈 화면/에러 상태 — 포마토가 상황에 맞는 표정으로 안내하고,
+/// 옆의 플랫 배지 아이콘이 무엇에 대한 화면인지 알려준다.
 class PEmptyState extends StatelessWidget {
-  const PEmptyState({super.key, required this.title, this.description, this.icon = Icons.inbox_outlined, this.action});
+  const PEmptyState({
+    super.key,
+    required this.title,
+    this.description,
+    this.icon = Icons.inbox_outlined,
+    this.mood = PomatoMood.happy,
+    this.action,
+  });
 
   final String title;
   final String? description;
   final IconData icon;
+  final PomatoMood mood;
   final Widget? action;
 
   @override
@@ -159,14 +165,32 @@ class PEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PGlass(
-              circle: true,
-              width: 72,
-              height: 72,
-              blurSigma: 0,
-              child: Icon(icon, size: 32, color: p.fgSecondary),
+            SizedBox(
+              width: 120,
+              height: 104,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(left: 12, top: 0, child: PMascot(size: 96, mood: mood, animate: true)),
+                  Positioned(
+                    right: 0,
+                    bottom: 4,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: p.bgElevated,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: p.separator),
+                        boxShadow: PEdge.shadow(PEdge.neutral(p), depth: 2),
+                      ),
+                      child: Icon(icon, size: 19, color: p.fg),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             Text(title, style: PTypo.title3.c(p.fg), textAlign: TextAlign.center),
             if (description != null) ...[
               const SizedBox(height: 6),
@@ -348,9 +372,10 @@ class PErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     return PEmptyState(
       icon: Icons.wifi_off_rounded,
+      mood: PomatoMood.sad,
       title: '불러오지 못했어요',
       description: error.toString(),
-      action: PButton(label: '다시 시도', variant: PButtonVariant.glass, size: PButtonSize.medium, expand: false, onPressed: onRetry),
+      action: PButton(label: '다시 시도', variant: PButtonVariant.secondary, size: PButtonSize.medium, expand: false, onPressed: onRetry),
     );
   }
 }

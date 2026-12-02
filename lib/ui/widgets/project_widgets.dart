@@ -5,7 +5,7 @@ import '../../data/models/category.dart';
 import '../../data/models/project.dart';
 import '../../design/design.dart';
 
-/// 분야 썸네일: 그라데이션 + 유리 광택 + 흰 아이콘
+/// 분야 썸네일: 단색 + 흰 아이콘 + 한 톤 어두운 단색 코너(플랫한 엣지)
 class CategoryThumb extends StatelessWidget {
   const CategoryThumb(this.category, {super.key, this.size = 72});
 
@@ -15,31 +15,26 @@ class CategoryThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(size * 0.28);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: category.gradient),
-        boxShadow: [BoxShadow(color: category.color.withValues(alpha: 0.25), blurRadius: size * 0.2, offset: Offset(0, size * 0.06))],
-      ),
-      child: Stack(
-        children: [
-          // 상단 광택
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.center,
-                  colors: [Colors.white.withValues(alpha: 0.35), Colors.white.withValues(alpha: 0)],
-                ),
+    return ClipRRect(
+      borderRadius: radius,
+      child: SizedBox.square(
+        dimension: size,
+        child: Stack(
+          children: [
+            Positioned.fill(child: ColoredBox(color: category.color)),
+            // 오른쪽 아래에 걸친 큰 원 — 그라데이션 대신 단색 면 분할로 깊이를 준다
+            Positioned(
+              right: -size * 0.35,
+              bottom: -size * 0.45,
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: PEdge.of(category.color, amount: 0.12)),
               ),
             ),
-          ),
-          Center(child: Icon(category.icon, color: Colors.white, size: size * 0.44)),
-        ],
+            Center(child: Icon(category.icon, color: Colors.white, size: size * 0.44)),
+          ],
+        ),
       ),
     );
   }

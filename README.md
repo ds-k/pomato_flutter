@@ -39,6 +39,15 @@ lib/
 
 ### Pomato Glass 디자인 시스템
 
+**두 개의 계층**으로 나뉩니다.
+
+| 계층 | 대상 | 표현 |
+| --- | --- | --- |
+| 내비게이션 | 내비 버튼, 탭바, 시트, 다이얼로그, 토스트, 채팅 입력/헤더 | iOS 26 Liquid Glass |
+| 캔버스 | 버튼, 칩, 세그먼트, 썸네일, 아바타, 히어로, 말풍선, 일러스트 | 플랫 단색 + 블러 없는 하드 엣지(`PEdge`) |
+
+**마스코트 '포마토'** (`PMascot`, `assets/images/logo/pomato_mascot.svg`): 감자처럼 울퉁불퉁한 토마토. 몸통·그늘·잎 3톤 + 얼굴만으로 그려 16px 에서도 읽힙니다. 표정 7종(`happy/wink/cheer/wow/sad/sleepy/love`)으로 빈 화면·에러·의뢰 상태·채팅 안내를 표현하고, `animate: true` 면 통통 튀며 눈을 깜빡여 로딩/작업 중임을 알립니다(시스템 '동작 줄이기' 설정 존중).
+
 포마토 오렌지(`#FF5F02`) × **iOS 26 Liquid Glass** 스타일의 자체 디자인 시스템입니다. 라이트/다크 모드를 지원하고(나의 포마토 → 화면), 모든 화면은 `import 'package:pomato_flutter/design/design.dart';` 하나로 사용합니다.
 
 - **재질 `PGlass`**: 배경 blur + 채도 증폭(vibrancy) + 위→아래 광택 + 빛을 받는 스펙큘러 림 + 부유 그림자. 셰이더 없이 만들어 Impeller / Skia / Web 모두에서 동작합니다. `regular / clear / tinted` 3가지.

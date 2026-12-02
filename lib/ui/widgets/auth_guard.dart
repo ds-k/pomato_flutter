@@ -24,6 +24,7 @@ class LoginRequiredView extends StatelessWidget {
   Widget build(BuildContext context) {
     return PEmptyState(
       icon: icon,
+      mood: PomatoMood.wink,
       title: title,
       description: description,
       action: PButton(

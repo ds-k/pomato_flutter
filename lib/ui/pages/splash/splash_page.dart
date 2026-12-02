@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../design/design.dart';
@@ -40,15 +39,28 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [PScale.orange400, PScale.orange500, PScale.orange600],
-          ),
+      backgroundColor: PScale.orange500,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 주황 배경 위에서 캐릭터가 보이도록 흰 원 위에 올린다
+            Container(
+              width: 148,
+              height: 148,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: PEdge.shadow(PScale.orange700, depth: 6),
+              ),
+              child: const Center(child: PMascot(size: 112, mood: PomatoMood.wink, animate: true)),
+            ),
+            const SizedBox(height: 22),
+            Text('포마토', style: PTypo.largeTitle.copyWith(color: Colors.white, fontSize: 36)),
+            const SizedBox(height: 4),
+            Text('작은 일도 부담 없이', style: PTypo.callout.c(Colors.white.withValues(alpha: 0.85))),
+          ],
         ),
-        child: Center(child: SvgPicture.asset('assets/images/splash/splash_logo.svg', semanticsLabel: '포마토')),
       ),
     );
   }

@@ -68,7 +68,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         content = [const SizedBox(height: 60), const PLoading()];
       } else if (feed.items.isEmpty) {
         content = [
-          PEmptyState(icon: Icons.search_off_rounded, title: "'$_submitted' 결과가 없어요", description: '다른 검색어로 찾아보세요'),
+          PEmptyState(icon: Icons.search_off_rounded, title: "'$_submitted' 결과가 없어요", mood: PomatoMood.wow, description: '다른 검색어로 찾아보세요'),
         ];
       } else {
         content = [

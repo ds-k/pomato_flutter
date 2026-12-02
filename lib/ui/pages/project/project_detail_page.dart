@@ -363,48 +363,63 @@ class _Body extends StatelessWidget {
   }
 }
 
-/// 분야 그라데이션 히어로 — 유리 버튼이 그 위에 떠 있는 모습을 보여준다
+/// 분야 색 플랫 히어로 + 콘텐츠 시트 위에 걸터앉은 포마토 (상태에 따라 표정이 바뀐다)
 class _Hero extends StatelessWidget {
   const _Hero({required this.project, required this.topInset});
   final ProjectDetail project;
   final double topInset;
 
+  PomatoMood get _mood => switch (project.status) {
+        ProjectStatus.open => PomatoMood.happy,
+        ProjectStatus.inProgress => PomatoMood.wink,
+        ProjectStatus.completed => PomatoMood.cheer,
+        ProjectStatus.cancelled => PomatoMood.sleepy,
+      };
+
   @override
   Widget build(BuildContext context) {
     final c = project.category;
+    final shade = PEdge.of(c.color, amount: 0.12);
     return SizedBox(
       height: topInset + 190,
       child: Stack(
-        fit: StackFit.expand,
+        clipBehavior: Clip.none,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: c.gradient),
-            ),
-          ),
-          // 장식용 빛 번짐
+          Positioned.fill(child: ColoredBox(color: c.color)),
+          // 단색 도형으로만 구성한 배경 패턴
           Positioned(
-            right: -60,
-            top: topInset - 20,
+            right: -70,
+            top: topInset - 30,
+            child: Container(width: 240, height: 240, decoration: BoxDecoration(shape: BoxShape.circle, color: shade)),
+          ),
+          Positioned(
+            left: -30,
+            bottom: 10,
             child: Container(
-              width: 220,
-              height: 220,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [Colors.white.withValues(alpha: 0.45), Colors.white.withValues(alpha: 0)]),
-              ),
+              width: 90,
+              height: 90,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(PRadius.lg), color: shade),
+              transform: Matrix4.rotationZ(0.3),
             ),
           ),
           Positioned(
-            left: 24,
-            bottom: 48,
-            child: PGlass(
-              style: PGlassStyle.clear,
-              borderRadius: BorderRadius.circular(PRadius.lg),
-              width: 76,
-              height: 76,
-              child: Icon(c.icon, color: Colors.white, size: 38),
+            left: 22,
+            bottom: 52,
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(PRadius.lg),
+                boxShadow: PEdge.shadow(PEdge.of(c.color, amount: 0.35), depth: 4),
+              ),
+              child: Icon(c.icon, color: c.color, size: 36),
             ),
+          ),
+          Positioned(
+            right: 22,
+            bottom: 30, // 콘텐츠 시트(-28) 위에 걸터앉도록
+            child: PMascot(size: 84, mood: _mood, animate: true, semanticLabel: '포마토 (${project.status.label})'),
           ),
         ],
       ),

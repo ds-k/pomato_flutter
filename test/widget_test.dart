@@ -114,6 +114,28 @@ void main() {
   });
 
   group('design', () {
+    testWidgets('PMascot renders every mood (static)', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: buildPomatoTheme(Brightness.light),
+        home: Scaffold(
+          body: Wrap(children: [for (final m in PomatoMood.values) PMascot(size: 40, mood: m)]),
+        ),
+      ));
+      expect(find.byType(PMascot), findsNWidgets(PomatoMood.values.length));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('primary PButton is flat with a hard edge', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: buildPomatoTheme(Brightness.light),
+        home: Scaffold(body: PButton(label: '확인', onPressed: () {})),
+      ));
+      final box = tester.widget<AnimatedContainer>(find.byType(AnimatedContainer)).decoration! as BoxDecoration;
+      expect(box.gradient, isNull);
+      expect(box.boxShadow!.single.blurRadius, 0);
+      expect(find.byType(BackdropFilter), findsNothing);
+    });
+
     testWidgets('PPalette resolves per brightness', (tester) async {
       late PPalette light;
       late PPalette dark;

@@ -312,16 +312,41 @@ class _SystemMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-      padding: const EdgeInsets.all(16),
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: p.primarySoft,
-        borderRadius: BorderRadius.circular(PRadius.lg),
-        border: Border.all(color: p.primary.withValues(alpha: 0.15)),
+    final c = message.content;
+    final mood = c.contains('완료')
+        ? PomatoMood.cheer
+        : c.contains('수락')
+            ? PomatoMood.love
+            : PomatoMood.wink;
+    // 포마토가 직접 알려주는 안내 카드 (플랫 + 엣지)
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          PMascot(size: 40, mood: mood),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: p.primarySoft,
+                borderRadius: BorderRadius.circular(PRadius.lg),
+                border: Border.all(color: p.primary.withValues(alpha: 0.25), width: 1.5),
+                boxShadow: PEdge.shadow(p.primary.withValues(alpha: 0.25), depth: 3),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('포마토', style: PTypo.caption.c(p.fgBrand)),
+                  const SizedBox(height: 3),
+                  Text(c, style: PTypo.subhead.c(p.fg)),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
-      child: Text(message.content, style: PTypo.subhead.c(p.fg)),
     );
   }
 }
@@ -359,10 +384,7 @@ class _Bubble extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: maxWidth),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        gradient: mine
-            ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [PScale.orange400, p.primary])
-            : null,
-        color: mine ? null : p.fill,
+        color: mine ? p.primary : p.fill,
         borderRadius: BorderRadius.only(
           topLeft: r,
           topRight: r,

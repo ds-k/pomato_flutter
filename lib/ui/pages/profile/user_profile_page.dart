@@ -60,7 +60,7 @@ class _Body extends StatelessWidget {
         ),
         PSectionHeader('받은 후기 ${profile.stats.reviewCount}'),
         if (profile.reviews.isEmpty)
-          const PEmptyState(icon: Icons.rate_review_rounded, title: '아직 받은 후기가 없어요')
+          const PEmptyState(icon: Icons.rate_review_rounded, title: '아직 받은 후기가 없어요', mood: PomatoMood.sleepy)
         else
           for (final r in profile.reviews) _ReviewCard(review: r),
         const SizedBox(height: 8),

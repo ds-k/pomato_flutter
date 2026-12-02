@@ -87,10 +87,10 @@ class _MyWorkPageState extends ConsumerState<MyWorkPage> {
       data: (items) => items.isEmpty
           ? [
               type == 'client'
-                  ? const PEmptyState(icon: Icons.edit_note_rounded, title: '올린 의뢰가 없어요', description: '아래 + 버튼으로 첫 의뢰를 올려보세요')
+                  ? const PEmptyState(icon: Icons.edit_note_rounded, title: '올린 의뢰가 없어요', mood: PomatoMood.happy, description: '아래 + 버튼으로 첫 의뢰를 올려보세요')
                   : PEmptyState(
                       icon: Icons.work_outline_rounded,
-                      title: '맡은 작업이 없어요',
+                      title: '맡은 작업이 없어요', mood: PomatoMood.wink,
                       description: '마음에 드는 의뢰에 지원해보세요',
                       action: PButton(
                         label: '의뢰 둘러보기',
@@ -124,7 +124,7 @@ class _MyWorkPageState extends ConsumerState<MyWorkPage> {
       loading: () => [const SizedBox(height: 60), const PLoading()],
       error: (e, _) => [PErrorState(error: e, onRetry: () => ref.invalidate(myProposalsProvider))],
       data: (items) => items.isEmpty
-          ? const [PEmptyState(icon: Icons.send_rounded, title: '지원한 의뢰가 없어요', description: '관심 있는 의뢰에 지원서를 보내보세요')]
+          ? const [PEmptyState(icon: Icons.send_rounded, title: '지원한 의뢰가 없어요', mood: PomatoMood.happy, description: '관심 있는 의뢰에 지원서를 보내보세요')]
           : [
               for (var i = 0; i < items.length; i++) ...[
                 if (i > 0) const PDivider(indent: PSpace.gutter + 70),

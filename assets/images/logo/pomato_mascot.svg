@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
+  <!-- 포마토 마스코트 (happy). lib/design/mascot.dart 의 _PomatoPainter 와 같은 도형 -->
+  <defs>
+    <clipPath id="body"><path d="M50 24C73 21 90 37 89 59C88 81 71 94 50 93C29 92 11 80 12 58C12 38 27 26 50 24Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#body)">
+    <path d="M50 24C73 21 90 37 89 59C88 81 71 94 50 93C29 92 11 80 12 58C12 38 27 26 50 24Z" fill="#D94A00"/>
+    <path transform="translate(-4 -5)" d="M50 24C73 21 90 37 89 59C88 81 71 94 50 93C29 92 11 80 12 58C12 38 27 26 50 24Z" fill="#FF5F02"/>
+  </g>
+  <ellipse cx="31" cy="39" rx="6" ry="3" transform="rotate(-34 31 39)" fill="#FF8A45"/>
+  <circle cx="70" cy="73" r="1.7" fill="#D94A00"/><circle cx="75" cy="67" r="1.2" fill="#D94A00"/><circle cx="27" cy="74" r="1.4" fill="#D94A00"/>
+  <path d="M48.5 25Q47.5 16 51.5 11L54 12.5Q51 17 52 25Z" fill="#1F8F4C"/>
+  <g transform="translate(50 25)">
+    <path d="M0 0Q-5.7 -6.3 -14.5 -3.9Q-6.3 2.3 0 0Z" fill="#1F8F4C"/>
+    <path d="M0 0Q-6.7 -3.9 -6.1 -11.5Q0.2 -7.5 0 0Z" fill="#1F8F4C"/>
+    <path d="M0 0Q-0.2 -7.5 6.1 -11.5Q6.7 -3.9 0 0Z" fill="#2DB864"/>
+    <path d="M0 0Q6.3 2.3 14.5 -3.9Q5.7 -6.3 0 0Z" fill="#2DB864"/>
+    <circle r="3.2" fill="#2DB864"/>
+  </g>
+  <ellipse cx="28.5" cy="63" rx="4.5" ry="2.5" fill="#FFB3A0"/><ellipse cx="71.5" cy="63" rx="4.5" ry="2.5" fill="#FFB3A0"/>
+  <ellipse cx="38" cy="54" rx="3.2" ry="4.5" fill="#2A1810"/><ellipse cx="62" cy="54" rx="3.2" ry="4.5" fill="#2A1810"/>
+  <circle cx="36.7" cy="52" r="1.5" fill="#fff"/><circle cx="60.7" cy="52" r="1.5" fill="#fff"/>
+  <path d="M44 63Q50 69 56 63" fill="none" stroke="#2A1810" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

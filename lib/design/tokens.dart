@@ -241,3 +241,19 @@ abstract final class PMotion {
   static const spring = Curves.elasticOut;
   static const emphasized = Cubic(0.2, 0.9, 0.1, 1.05);
 }
+
+/// 플랫 + 엣지: 블러 없는 단색 하드 그림자로 '스티커' 같은 입체감을 준다.
+/// 내비게이션 계층(유리)과 구분되는 캔버스 계층의 표현 방식.
+abstract final class PEdge {
+  /// 기본 엣지 두께
+  static const depth = 3.0;
+
+  /// 채움색보다 한 톤 어두운 엣지 색
+  static Color of(Color fill, {double amount = 0.22}) => Color.lerp(fill, Colors.black, amount)!;
+
+  /// 흰 카드 등 밝은 면의 엣지 (라이트: 연회색 / 다크: 검정)
+  static Color neutral(PPalette p) => p.isDark ? Colors.black : const Color(0xFFE3E3EA);
+
+  static List<BoxShadow> shadow(Color color, {double depth = PEdge.depth}) =>
+      [BoxShadow(color: color, offset: Offset(0, depth), blurRadius: 0)];
+}

@@ -161,7 +161,7 @@ class _PTextFieldState extends State<PTextField> {
   }
 }
 
-/// 필터 칩 (캡슐). 선택 시 오렌지 유리.
+/// 필터 칩 (캡슐). 선택 시 오렌지 플랫 + 엣지.
 class PChip extends StatelessWidget {
   const PChip({super.key, required this.label, this.selected = false, this.onTap, this.icon});
 
@@ -195,7 +195,15 @@ class PChip extends StatelessWidget {
       child: AnimatedSwitcher(
         duration: PMotion.fast,
         child: selected
-            ? PGlass(key: const ValueKey(1), style: PGlassStyle.tinted, blurSigma: 0, shadow: false, child: body)
+            ? DecoratedBox(
+                key: const ValueKey(1),
+                decoration: BoxDecoration(
+                  color: p.primary,
+                  borderRadius: BorderRadius.circular(PRadius.full),
+                  boxShadow: PEdge.shadow(PEdge.of(p.primary), depth: 2),
+                ),
+                child: body,
+              )
             : DecoratedBox(
                 key: const ValueKey(0),
                 decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.full)),
@@ -206,7 +214,7 @@ class PChip extends StatelessWidget {
   }
 }
 
-/// iOS 26 세그먼트 컨트롤 — 유리 트랙 위로 선택 렌즈가 미끄러진다
+/// 세그먼트 컨트롤 — 회색 트랙 위로 플랫한 선택 알약이 미끄러진다
 class PSegmented extends StatelessWidget {
   const PSegmented({super.key, required this.segments, required this.index, required this.onChanged});
 
@@ -233,10 +241,12 @@ class PSegmented extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 width: w,
-                child: PGlass(
-                  blurSigma: 0,
-                  style: PGlassStyle.regular,
-                  child: const SizedBox.expand(),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: p.isDark ? const Color(0xFF3A3A3C) : Colors.white,
+                    borderRadius: BorderRadius.circular(PRadius.full),
+                    boxShadow: PEdge.shadow(PEdge.neutral(p), depth: 2),
+                  ),
                 ),
               ),
               Row(

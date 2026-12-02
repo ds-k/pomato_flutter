@@ -187,15 +187,19 @@ class _RimPainter extends CustomPainter {
 class PPressable extends StatefulWidget {
   const PPressable({
     super.key,
-    required this.child,
+    this.child,
     required this.onTap,
+    this.builder,
     this.pressedScale = 0.95,
     this.haptic = true,
     this.semanticLabel,
     this.selected,
   });
 
-  final Widget child;
+  final Widget? child;
+
+  /// 눌림 상태에 따라 모양이 바뀌는 자식 (플랫 버튼이 엣지 위로 눌리는 표현 등)
+  final Widget Function(bool pressed)? builder;
   final VoidCallback? onTap;
   final double pressedScale;
   final bool haptic;
@@ -236,7 +240,7 @@ class _PPressableState extends State<PPressable> {
           scale: _down ? widget.pressedScale : 1,
           duration: _down ? PMotion.fast : PMotion.slow,
           curve: _down ? Curves.easeOut : PMotion.emphasized,
-          child: widget.child,
+          child: widget.builder?.call(_down) ?? widget.child,
         ),
       ),
     );

@@ -22,7 +22,7 @@ class LikedProjectsPage extends ConsumerWidget {
           children: [
             const PLargeTitle('관심 목록'),
             if (items.isEmpty)
-              const PEmptyState(icon: Icons.favorite_border_rounded, title: '관심 의뢰가 없어요', description: '의뢰 상세에서 하트를 눌러 저장해보세요')
+              const PEmptyState(icon: Icons.favorite_border_rounded, title: '관심 의뢰가 없어요', mood: PomatoMood.love, description: '의뢰 상세에서 하트를 눌러 저장해보세요')
             else
               for (var i = 0; i < items.length; i++) ...[
                 if (i > 0) const PDivider(indent: PSpace.gutter + 106),

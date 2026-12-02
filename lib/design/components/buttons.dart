@@ -5,10 +5,10 @@ import '../glass.dart';
 import '../tokens.dart';
 
 enum PButtonVariant {
-  /// 오렌지 유리 — 화면의 핵심 액션
+  /// 오렌지 플랫 + 엣지 — 화면의 핵심 액션
   primary,
 
-  /// 반투명 유리 — 보조 액션
+  /// 반투명 유리 — 내비게이션 계층 위의 보조 액션
   glass,
 
   /// 연한 오렌지 채움
@@ -87,16 +87,32 @@ class PButton extends StatelessWidget {
       ),
     );
 
-    final Widget surface;
-    if (!enabled && !loading) {
-      surface = DecoratedBox(
-        decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.full)),
+    Widget flat(Color fill, bool pressed) {
+      // 눌리면 엣지 위로 내려앉는다
+      final d = pressed ? 1.0 : PEdge.depth;
+      return AnimatedContainer(
+        duration: PMotion.fast,
+        curve: Curves.easeOut,
+        transform: Matrix4.translationValues(0, PEdge.depth - d, 0),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(PRadius.full),
+          boxShadow: PEdge.shadow(PEdge.of(fill), depth: d),
+        ),
         child: content,
       );
-    } else {
-      surface = switch (variant) {
-        PButtonVariant.primary => PGlass(style: PGlassStyle.tinted, blurSigma: 0, child: content),
-        PButtonVariant.destructive => PGlass(style: PGlassStyle.tinted, tint: p.danger, blurSigma: 0, child: content),
+    }
+
+    Widget surface(bool pressed) {
+      if (!enabled && !loading) {
+        return DecoratedBox(
+          decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.full)),
+          child: content,
+        );
+      }
+      return switch (variant) {
+        PButtonVariant.primary => flat(p.primary, pressed),
+        PButtonVariant.destructive => flat(p.danger, pressed),
         PButtonVariant.glass => PGlass(child: content),
         PButtonVariant.tinted => DecoratedBox(
             decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(PRadius.full)),
@@ -110,11 +126,16 @@ class PButton extends StatelessWidget {
       };
     }
 
-    return PPressable(
-      onTap: enabled ? onPressed : null,
-      semanticLabel: label,
-      pressedScale: size == PButtonSize.large ? 0.97 : 0.94,
-      child: surface,
+    final hasEdge = variant == PButtonVariant.primary || variant == PButtonVariant.destructive;
+    return Padding(
+      // 엣지 두께만큼 아래 공간을 확보해 레이아웃이 흔들리지 않게
+      padding: EdgeInsets.only(bottom: hasEdge && (enabled || loading) ? PEdge.depth : 0),
+      child: PPressable(
+        onTap: enabled ? onPressed : null,
+        semanticLabel: label,
+        pressedScale: hasEdge ? 1 : (size == PButtonSize.large ? 0.97 : 0.94),
+        builder: surface,
+      ),
     );
   }
 }
