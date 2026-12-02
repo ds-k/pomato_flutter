@@ -29,4 +29,6 @@ class ThemeModeViewModel extends Notifier<ThemeMode> {
   }
 }
 
-final themeModeProvider = NotifierProvider<ThemeModeViewModel, ThemeMode>(ThemeModeViewModel.new);
+final themeModeProvider = NotifierProvider<ThemeModeViewModel, ThemeMode>(
+  ThemeModeViewModel.new,
+);

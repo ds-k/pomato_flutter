@@ -9,7 +9,12 @@ import '../tokens.dart';
 abstract final class PInsets {
   static EdgeInsets of(BuildContext context) => MediaQuery.paddingOf(context);
 
-  static EdgeInsets list(BuildContext context, {double h = 0, double top = 0, double bottom = 16}) {
+  static EdgeInsets list(
+    BuildContext context, {
+    double h = 0,
+    double top = 0,
+    double bottom = 16,
+  }) {
     final i = MediaQuery.paddingOf(context);
     return EdgeInsets.fromLTRB(h, i.top + top, h, i.bottom + bottom);
   }
@@ -72,14 +77,19 @@ class _PScaffoldState extends State<PScaffold> {
     final canPop = widget.showBack ?? Navigator.of(context).canPop();
     final hasBar = widget.bottomBar != null;
     final keyboard = mq.viewInsets.bottom > 0;
-    final barBottom = keyboard ? 8.0 : (mq.padding.bottom > 0 ? mq.padding.bottom - 6 : PSpace.floatMargin);
+    final barBottom = keyboard
+        ? 8.0
+        : (mq.padding.bottom > 0 ? mq.padding.bottom - 6 : PSpace.floatMargin);
     final bottomInset = hasBar ? widget.bottomBarHeight + barBottom : 0.0;
     final topH = mq.padding.top + PSpace.navBarHeight;
 
-    final leading = widget.leading ??
+    final leading =
+        widget.leading ??
         (canPop
             ? PGlassIconButton(
-                icon: widget.closeIcon ? Icons.close_rounded : Icons.chevron_left_rounded,
+                icon: widget.closeIcon
+                    ? Icons.close_rounded
+                    : Icons.chevron_left_rounded,
                 tooltip: widget.closeIcon ? '닫기' : '뒤로',
                 onTap: widget.onBack ?? () => Navigator.of(context).maybePop(),
               )
@@ -121,7 +131,11 @@ class _PScaffoldState extends State<PScaffold> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [bg, bg.withValues(alpha: 0.97), bg.withValues(alpha: 0)],
+                      colors: [
+                        bg,
+                        bg.withValues(alpha: 0.97),
+                        bg.withValues(alpha: 0),
+                      ],
                       stops: const [0, 0.72, 1],
                     ),
                   ),
@@ -141,7 +155,12 @@ class _PScaffoldState extends State<PScaffold> {
                 middle: AnimatedOpacity(
                   duration: PMotion.fast,
                   opacity: showTitle ? 1 : 0,
-                  child: Text(widget.title ?? '', style: PTypo.headline.c(p.fg), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    widget.title ?? '',
+                    style: PTypo.headline.c(p.fg),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 trailing: widget.actions.isEmpty
                     ? null
@@ -170,7 +189,10 @@ class _PScaffoldState extends State<PScaffold> {
                     gradient: LinearGradient(
                       begin: Alignment.bottomCenter,
                       end: Alignment.topCenter,
-                      colors: [bg.withValues(alpha: 0.9), bg.withValues(alpha: 0)],
+                      colors: [
+                        bg.withValues(alpha: 0.9),
+                        bg.withValues(alpha: 0),
+                      ],
                     ),
                   ),
                 ),
@@ -191,7 +213,13 @@ class _PScaffoldState extends State<PScaffold> {
 
 /// 본문 상단의 큰 제목 (iOS Large Title)
 class PLargeTitle extends StatelessWidget {
-  const PLargeTitle(this.text, {super.key, this.trailing, this.leading, this.subtitle});
+  const PLargeTitle(
+    this.text, {
+    super.key,
+    this.trailing,
+    this.leading,
+    this.subtitle,
+  });
 
   final String text;
   final String? subtitle;
@@ -227,7 +255,12 @@ class PLargeTitle extends StatelessWidget {
 }
 
 class PTabItem {
-  const PTabItem({required this.label, required this.icon, required this.selectedIcon, this.badge = 0});
+  const PTabItem({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+    this.badge = 0,
+  });
   final String label;
   final IconData icon;
   final IconData selectedIcon;
@@ -236,7 +269,13 @@ class PTabItem {
 
 /// iOS 26 플로팅 탭바: 화면 위에 떠 있는 유리 캡슐 + 선택 렌즈 + 분리된 액션 버튼
 class PFloatingTabBar extends StatelessWidget {
-  const PFloatingTabBar({super.key, required this.items, required this.index, required this.onTap, this.action});
+  const PFloatingTabBar({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onTap,
+    this.action,
+  });
 
   final List<PTabItem> items;
   final int index;
@@ -257,7 +296,12 @@ class PFloatingTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.p;
     return Padding(
-      padding: EdgeInsets.fromLTRB(PSpace.floatMargin + 4, 0, PSpace.floatMargin + 4, _bottom(context)),
+      padding: EdgeInsets.fromLTRB(
+        PSpace.floatMargin + 4,
+        0,
+        PSpace.floatMargin + 4,
+        _bottom(context),
+      ),
       child: Row(
         children: [
           Expanded(
@@ -279,7 +323,9 @@ class PFloatingTabBar extends StatelessWidget {
                         bottom: 0,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: p.isDark ? Colors.white.withValues(alpha: 0.14) : p.fill,
+                            color: p.isDark
+                                ? Colors.white.withValues(alpha: 0.14)
+                                : p.fill,
                             borderRadius: BorderRadius.circular(PRadius.full),
                           ),
                         ),
@@ -287,7 +333,13 @@ class PFloatingTabBar extends StatelessWidget {
                       Row(
                         children: [
                           for (var i = 0; i < items.length; i++)
-                            Expanded(child: _TabButton(item: items[i], selected: i == index, onTap: () => onTap(i))),
+                            Expanded(
+                              child: _TabButton(
+                                item: items[i],
+                                selected: i == index,
+                                onTap: () => onTap(i),
+                              ),
+                            ),
                         ],
                       ),
                     ],
@@ -304,7 +356,11 @@ class PFloatingTabBar extends StatelessWidget {
 }
 
 class _TabButton extends StatelessWidget {
-  const _TabButton({required this.item, required this.selected, required this.onTap});
+  const _TabButton({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
 
   final PTabItem item;
   final bool selected;
@@ -317,7 +373,9 @@ class _TabButton extends StatelessWidget {
     return PPressable(
       onTap: onTap,
       selected: selected,
-      semanticLabel: item.badge > 0 ? '${item.label}, 새 메시지 ${item.badge}개' : item.label,
+      semanticLabel: item.badge > 0
+          ? '${item.label}, 새 메시지 ${item.badge}개'
+          : item.label,
       pressedScale: 0.9,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -325,7 +383,21 @@ class _TabButton extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              Icon(selected ? item.selectedIcon : item.icon, size: 24, color: color),
+              TweenAnimationBuilder<double>(
+                key: ValueKey(selected),
+                tween: Tween(begin: selected ? 0.6 : 1, end: 1),
+                duration: selected
+                    ? const Duration(milliseconds: 650)
+                    : PMotion.fast,
+                curve: selected ? Curves.elasticOut : Curves.easeOut,
+                builder: (_, s, child) =>
+                    Transform.scale(scale: s, child: child),
+                child: Icon(
+                  selected ? item.selectedIcon : item.icon,
+                  size: 24,
+                  color: color,
+                ),
+              ),
               if (item.badge > 0)
                 Positioned(
                   right: -9,
@@ -335,17 +407,27 @@ class _TabButton extends StatelessWidget {
                     height: 17,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: p.danger, borderRadius: BorderRadius.circular(PRadius.full)),
+                    decoration: BoxDecoration(
+                      color: p.danger,
+                      borderRadius: BorderRadius.circular(PRadius.full),
+                    ),
                     child: Text(
                       item.badge > 99 ? '99+' : '${item.badge}',
-                      style: PTypo.caption2.copyWith(color: Colors.white, fontSize: 10, height: 1),
+                      style: PTypo.caption2.copyWith(
+                        color: Colors.white,
+                        fontSize: 10,
+                        height: 1,
+                      ),
                     ),
                   ),
                 ),
             ],
           ),
           const SizedBox(height: 3),
-          Text(item.label, style: PTypo.caption2.copyWith(fontSize: 10, color: color)),
+          Text(
+            item.label,
+            style: PTypo.caption2.copyWith(fontSize: 10, color: color),
+          ),
         ],
       ),
     );
@@ -354,7 +436,11 @@ class _TabButton extends StatelessWidget {
 
 /// 화면 하단에 떠 있는 유리 액션바 (상세 화면 CTA 등)
 class PFloatingBar extends StatelessWidget {
-  const PFloatingBar({super.key, required this.child, this.padding = const EdgeInsets.all(6)});
+  const PFloatingBar({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(6),
+  });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -391,9 +477,9 @@ class PListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-        padding: PInsets.list(context, h: h, top: top, bottom: bottom),
-        physics: physics,
-        keyboardDismissBehavior: keyboardDismissBehavior,
-        children: children,
-      );
+    padding: PInsets.list(context, h: h, top: top, bottom: bottom),
+    physics: physics,
+    keyboardDismissBehavior: keyboardDismissBehavior,
+    children: children,
+  );
 }

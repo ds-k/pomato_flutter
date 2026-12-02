@@ -17,7 +17,8 @@ enum ProjectStatus {
       values.firstWhere((s) => s.key == key, orElse: () => ProjectStatus.open);
 }
 
-DateTime? _date(dynamic v) => v == null ? null : DateTime.parse(v as String).toLocal();
+DateTime? _date(dynamic v) =>
+    v == null ? null : DateTime.parse(v as String).toLocal();
 
 /// 목록용 의뢰
 class ProjectItem {
@@ -56,22 +57,22 @@ class ProjectItem {
   final bool isLiked;
 
   factory ProjectItem.fromJson(Map<String, dynamic> json) => ProjectItem(
-        id: json['id'] as String,
-        title: json['title'] as String,
-        summary: json['summary'] as String? ?? json['description'] as String? ?? '',
-        category: ProjectCategory.fromKey(json['category'] as String?),
-        budget: json['budget'] as int,
-        negotiable: json['negotiable'] as bool? ?? false,
-        status: ProjectStatus.fromKey(json['status'] as String?),
-        createdAt: _date(json['createdAt'])!,
-        deadline: _date(json['deadline']),
-        client: UserSummary.fromJson(json['client'] as Map<String, dynamic>),
-        freelancerId: json['freelancerId'] as String?,
-        proposalCount: json['proposalCount'] as int? ?? 0,
-        likeCount: json['likeCount'] as int? ?? 0,
-        chatCount: json['chatCount'] as int? ?? 0,
-        isLiked: json['isLiked'] as bool? ?? false,
-      );
+    id: json['id'] as String,
+    title: json['title'] as String,
+    summary: json['summary'] as String? ?? json['description'] as String? ?? '',
+    category: ProjectCategory.fromKey(json['category'] as String?),
+    budget: json['budget'] as int,
+    negotiable: json['negotiable'] as bool? ?? false,
+    status: ProjectStatus.fromKey(json['status'] as String?),
+    createdAt: _date(json['createdAt'])!,
+    deadline: _date(json['deadline']),
+    client: UserSummary.fromJson(json['client'] as Map<String, dynamic>),
+    freelancerId: json['freelancerId'] as String?,
+    proposalCount: json['proposalCount'] as int? ?? 0,
+    likeCount: json['likeCount'] as int? ?? 0,
+    chatCount: json['chatCount'] as int? ?? 0,
+    isLiked: json['isLiked'] as bool? ?? false,
+  );
 }
 
 class ProjectPage {
@@ -125,7 +126,8 @@ class ProjectDetail extends ProjectItem {
       status == ProjectStatus.open &&
       (myProposal == null || myProposal!.status == ProposalStatus.withdrawn);
 
-  ProjectDetail copyWithLike({required bool isLiked, required int likeCount}) => ProjectDetail(
+  ProjectDetail copyWithLike({required bool isLiked, required int likeCount}) =>
+      ProjectDetail(
         id: id,
         title: title,
         summary: summary,
@@ -173,7 +175,9 @@ class ProjectDetail extends ProjectItem {
       isLiked: base.isLiked,
       description: json['description'] as String,
       viewCount: json['viewCount'] as int? ?? 0,
-      clientStats: UserStats.fromJson(clientJson['stats'] as Map<String, dynamic>?),
+      clientStats: UserStats.fromJson(
+        clientJson['stats'] as Map<String, dynamic>?,
+      ),
       freelancer: json['freelancer'] == null
           ? null
           : UserSummary.fromJson(json['freelancer'] as Map<String, dynamic>),
@@ -182,7 +186,8 @@ class ProjectDetail extends ProjectItem {
       myProposal: json['myProposal'] == null
           ? null
           : Proposal.fromJson(json['myProposal'] as Map<String, dynamic>),
-      myReviewRating: (json['myReview'] as Map<String, dynamic>?)?['rating'] as int?,
+      myReviewRating:
+          (json['myReview'] as Map<String, dynamic>?)?['rating'] as int?,
       myChatRoomId: json['myChatRoomId'] as String?,
     );
   }
@@ -199,8 +204,10 @@ enum ProposalStatus {
   final String label;
   final PBadgeTone tone;
 
-  static ProposalStatus fromKey(String? key) =>
-      values.firstWhere((s) => s.key == key, orElse: () => ProposalStatus.pending);
+  static ProposalStatus fromKey(String? key) => values.firstWhere(
+    (s) => s.key == key,
+    orElse: () => ProposalStatus.pending,
+  );
 }
 
 class Proposal {
@@ -229,21 +236,21 @@ class Proposal {
   final ProposalProject? project;
 
   factory Proposal.fromJson(Map<String, dynamic> json) => Proposal(
-        id: json['id'] as String,
-        projectId: json['projectId'] as String,
-        price: json['price'] as int,
-        durationDays: json['durationDays'] as int,
-        message: json['message'] as String,
-        status: ProposalStatus.fromKey(json['status'] as String?),
-        createdAt: _date(json['createdAt'])!,
-        freelancer: json['freelancer'] == null
-            ? null
-            : UserSummary.fromJson(json['freelancer'] as Map<String, dynamic>),
-        chatRoomId: json['chatRoomId'] as String?,
-        project: json['project'] == null
-            ? null
-            : ProposalProject.fromJson(json['project'] as Map<String, dynamic>),
-      );
+    id: json['id'] as String,
+    projectId: json['projectId'] as String,
+    price: json['price'] as int,
+    durationDays: json['durationDays'] as int,
+    message: json['message'] as String,
+    status: ProposalStatus.fromKey(json['status'] as String?),
+    createdAt: _date(json['createdAt'])!,
+    freelancer: json['freelancer'] == null
+        ? null
+        : UserSummary.fromJson(json['freelancer'] as Map<String, dynamic>),
+    chatRoomId: json['chatRoomId'] as String?,
+    project: json['project'] == null
+        ? null
+        : ProposalProject.fromJson(json['project'] as Map<String, dynamic>),
+  );
 }
 
 /// 내 지원 목록에 포함되는 의뢰 요약
@@ -264,7 +271,8 @@ class ProposalProject {
   final ProjectStatus status;
   final UserSummary client;
 
-  factory ProposalProject.fromJson(Map<String, dynamic> json) => ProposalProject(
+  factory ProposalProject.fromJson(Map<String, dynamic> json) =>
+      ProposalProject(
         id: json['id'] as String,
         title: json['title'] as String,
         category: ProjectCategory.fromKey(json['category'] as String?),

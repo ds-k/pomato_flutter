@@ -50,16 +50,18 @@ class UserSummary {
   String get roleLabel => isFreelancer ? '프리랜서' : '의뢰인';
 
   factory UserSummary.fromJson(Map<String, dynamic> json) => UserSummary(
-        id: json['id'] as String,
-        nickname: json['nickname'] as String? ?? '알 수 없음',
-        profileImage: json['profileImage'] as String?,
-        role: json['role'] as String?,
-        bio: json['bio'] as String?,
-        skills: (json['skills'] as List?)?.cast<String>() ?? const [],
-        joinedAt: json['joinedAt'] == null ? null : DateTime.parse(json['joinedAt'] as String).toLocal(),
-        ratingAvg: (json['ratingAvg'] as num?)?.toDouble(),
-        reviewCount: json['reviewCount'] as int?,
-      );
+    id: json['id'] as String,
+    nickname: json['nickname'] as String? ?? '알 수 없음',
+    profileImage: json['profileImage'] as String?,
+    role: json['role'] as String?,
+    bio: json['bio'] as String?,
+    skills: (json['skills'] as List?)?.cast<String>() ?? const [],
+    joinedAt: json['joinedAt'] == null
+        ? null
+        : DateTime.parse(json['joinedAt'] as String).toLocal(),
+    ratingAvg: (json['ratingAvg'] as num?)?.toDouble(),
+    reviewCount: json['reviewCount'] as int?,
+  );
 }
 
 /// 로그인한 내 정보
@@ -116,27 +118,32 @@ class Review {
   final String? projectTitle;
 
   factory Review.fromJson(Map<String, dynamic> json) => Review(
-        id: json['id'] as String,
-        rating: json['rating'] as int,
-        content: json['content'] as String,
-        createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
-        author: UserSummary.fromJson(json['author'] as Map<String, dynamic>),
-        projectTitle: (json['project'] as Map<String, dynamic>?)?['title'] as String?,
-      );
+    id: json['id'] as String,
+    rating: json['rating'] as int,
+    content: json['content'] as String,
+    createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
+    author: UserSummary.fromJson(json['author'] as Map<String, dynamic>),
+    projectTitle:
+        (json['project'] as Map<String, dynamic>?)?['title'] as String?,
+  );
 }
 
 class UserProfile {
-  const UserProfile({required this.user, required this.stats, required this.reviews});
+  const UserProfile({
+    required this.user,
+    required this.stats,
+    required this.reviews,
+  });
 
   final UserSummary user;
   final UserStats stats;
   final List<Review> reviews;
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
-        user: UserSummary.fromJson(json),
-        stats: UserStats.fromJson(json['stats'] as Map<String, dynamic>?),
-        reviews: (json['reviews'] as List? ?? [])
-            .map((e) => Review.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    user: UserSummary.fromJson(json),
+    stats: UserStats.fromJson(json['stats'] as Map<String, dynamic>?),
+    reviews: (json['reviews'] as List? ?? [])
+        .map((e) => Review.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
 }

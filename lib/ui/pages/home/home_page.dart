@@ -18,6 +18,9 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   ProjectCategory? _category;
 
+  /// 이미 등장 모션을 보여준 의뢰 (스크롤로 다시 보일 때는 재생하지 않음)
+  final _seen = <String>{};
+
   FeedQuery get _query => (category: _category?.key, query: null);
 
   bool _onScroll(ScrollNotification n) {
@@ -32,28 +35,44 @@ class _HomePageState extends ConsumerState<HomePage> {
     final feed = ref.watch(feedProvider(_query));
 
     final header = [
-      PLargeTitle(
-        '포마토',
-        subtitle: '오늘 올라온 작은 의뢰들',
-        leading: const Padding(
-          padding: EdgeInsets.only(bottom: 14),
-          child: PMascot(size: 46, mood: PomatoMood.happy, animate: true, semanticLabel: '포마토 로고'),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 2, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const PLogoLockup(height: 30),
+            const SizedBox(height: 6),
+            Text(
+              '오늘 올라온 작은 의뢰들',
+              style: PTypo.subhead.c(context.p.fgSecondary),
+            ),
+          ],
         ),
       ),
       SizedBox(
         height: 48,
         child: ListView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(PSpace.gutter, 2, PSpace.gutter, 10),
+          padding: const EdgeInsets.fromLTRB(
+            PSpace.gutter,
+            2,
+            PSpace.gutter,
+            10,
+          ),
           children: [
-            PChip(label: '전체', selected: _category == null, onTap: () => setState(() => _category = null)),
+            PChip(
+              label: '전체',
+              selected: _category == null,
+              onTap: () => setState(() => _category = null),
+            ),
             for (final c in ProjectCategory.values) ...[
               const SizedBox(width: 8),
               PChip(
                 label: c.label,
                 icon: c.icon,
                 selected: _category == c,
-                onTap: () => setState(() => _category = _category == c ? null : c),
+                onTap: () =>
+                    setState(() => _category = _category == c ? null : c),
               ),
             ],
           ],
@@ -63,12 +82,19 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     Widget body;
     if (!feed.initialized && feed.loading) {
-      body = ListView(children: [...header, const SizedBox(height: 80), const PLoading()]);
+      body = ListView(
+        children: [...header, const SizedBox(height: 80), const PLoading()],
+      );
     } else if (feed.error != null && feed.items.isEmpty) {
-      body = ListView(children: [
-        ...header,
-        PErrorState(error: feed.error!, onRetry: () => ref.read(feedProvider(_query).notifier).refresh()),
-      ]);
+      body = ListView(
+        children: [
+          ...header,
+          PErrorState(
+            error: feed.error!,
+            onRetry: () => ref.read(feedProvider(_query).notifier).refresh(),
+          ),
+        ],
+      );
     } else if (feed.items.isEmpty) {
       body = ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -76,7 +102,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           ...header,
           const PEmptyState(
             icon: Icons.search_off_rounded,
-            title: '아직 올라온 의뢰가 없어요', mood: PomatoMood.wow,
+            title: '아직 올라온 의뢰가 없어요',
+            mood: PomatoMood.wow,
             description: '아래 + 버튼으로 첫 의뢰를 올려보세요',
           ),
         ],
@@ -89,18 +116,29 @@ class _HomePageState extends ConsumerState<HomePage> {
           if (i < header.length) return header[i];
           final idx = i - header.length;
           if (idx >= feed.items.length) {
-            return const Padding(padding: EdgeInsets.all(24), child: PLoading());
+            return const Padding(
+              padding: EdgeInsets.all(24),
+              child: PLoading(),
+            );
           }
           final item = feed.items[idx];
           return Column(
             children: [
               if (idx > 0) const PDivider(indent: PSpace.gutter + 106),
-              ProjectListTile(
-                project: item,
-                onTap: () async {
-                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProjectDetailPage(projectId: item.id)));
-                  ref.read(feedProvider(_query).notifier).refresh();
-                },
+              PEntrance(
+                index: idx,
+                enabled: _seen.add(item.id),
+                child: ProjectListTile(
+                  project: item,
+                  onTap: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ProjectDetailPage(projectId: item.id),
+                      ),
+                    );
+                    ref.read(feedProvider(_query).notifier).refresh();
+                  },
+                ),
               ),
             ],
           );
@@ -116,7 +154,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         PGlassIconButton(
           icon: Icons.search_rounded,
           tooltip: '검색',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchPage())),
+          onTap: () =>
+              Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const SearchPage())),
         ),
       ],
       body: NotificationListener<ScrollNotification>(

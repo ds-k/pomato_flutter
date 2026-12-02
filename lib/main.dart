@@ -11,11 +11,13 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   // 콘텐츠가 상태바/홈 인디케이터 아래까지 그려지는 edge-to-edge
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarContrastEnforced: false,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+    ),
+  );
   // API 실패는 화면에서 '다시 시도'로 처리하므로 자동 재시도는 끈다
   runApp(ProviderScope(retry: (_, _) => null, child: const PomatoApp()));
 }
@@ -34,7 +36,8 @@ class PomatoApp extends ConsumerWidget {
       themeMode: ref.watch(themeModeProvider),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
-          textScaler: MediaQuery.of(context).textScaler.clamp(maxScaleFactor: 1.3),
+          textScaler: MediaQuery.of(context).textScaler
+              .clamp(maxScaleFactor: 1.3),
         ),
         child: child!,
       ),

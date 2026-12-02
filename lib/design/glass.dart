@@ -67,7 +67,9 @@ class PGlass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final radius = circle ? null : (borderRadius ?? BorderRadius.circular(PRadius.full));
+    final radius = circle
+        ? null
+        : (borderRadius ?? BorderRadius.circular(PRadius.full));
 
     final Color base;
     final double sheen;
@@ -104,7 +106,9 @@ class PGlass extends StatelessWidget {
         foregroundPainter: _RimPainter(
           radius: radius,
           circle: circle,
-          light: style == PGlassStyle.tinted ? Colors.white.withValues(alpha: 0.55) : p.glassRimLight,
+          light: style == PGlassStyle.tinted
+              ? Colors.white.withValues(alpha: 0.55)
+              : p.glassRimLight,
           shade: p.glassRimShade,
         ),
         child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
@@ -114,7 +118,11 @@ class PGlass extends StatelessWidget {
     if (blurSigma > 0) {
       surface = BackdropFilter(
         filter: ui.ImageFilter.compose(
-          outer: ui.ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma, tileMode: TileMode.mirror),
+          outer: ui.ImageFilter.blur(
+            sigmaX: blurSigma,
+            sigmaY: blurSigma,
+            tileMode: TileMode.mirror,
+          ),
           inner: _saturate,
         ),
         child: surface,
@@ -133,8 +141,17 @@ class PGlass extends StatelessWidget {
               shape: circle ? BoxShape.circle : BoxShape.rectangle,
               borderRadius: radius,
               boxShadow: [
-                BoxShadow(color: p.glassShadow, blurRadius: 24, offset: const Offset(0, 8), spreadRadius: -4),
-                BoxShadow(color: p.glassShadow.withValues(alpha: p.glassShadow.a * 0.5), blurRadius: 3, offset: const Offset(0, 1)),
+                BoxShadow(
+                  color: p.glassShadow,
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                  spreadRadius: -4,
+                ),
+                BoxShadow(
+                  color: p.glassShadow.withValues(alpha: p.glassShadow.a * 0.5),
+                  blurRadius: 3,
+                  offset: const Offset(0, 1),
+                ),
               ],
             )
           : null,
@@ -145,7 +162,12 @@ class PGlass extends StatelessWidget {
 
 /// 빛을 받는 좌상단이 밝고, 우하단에 옅은 그늘이 지는 1px 테두리
 class _RimPainter extends CustomPainter {
-  _RimPainter({required this.radius, required this.circle, required this.light, required this.shade});
+  _RimPainter({
+    required this.radius,
+    required this.circle,
+    required this.light,
+    required this.shade,
+  });
 
   final BorderRadius? radius;
   final bool circle;
@@ -166,7 +188,12 @@ class _RimPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [light, light.withValues(alpha: 0), light.withValues(alpha: 0), light.withValues(alpha: light.a * 0.6)],
+        colors: [
+          light,
+          light.withValues(alpha: 0),
+          light.withValues(alpha: 0),
+          light.withValues(alpha: light.a * 0.6),
+        ],
         stops: const [0, 0.38, 0.7, 1],
       ).createShader(rect);
     canvas.drawRRect(inner, highlight);
@@ -180,7 +207,10 @@ class _RimPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RimPainter old) =>
-      old.light != light || old.shade != shade || old.radius != radius || old.circle != circle;
+      old.light != light ||
+      old.shade != shade ||
+      old.radius != radius ||
+      old.circle != circle;
 }
 
 /// 눌렀을 때 유리처럼 살짝 눌렸다가 탄성 있게 돌아오는 인터랙션 + 햅틱
@@ -279,7 +309,11 @@ class PGlassIconButton extends StatelessWidget {
         height: size,
         style: tinted ? PGlassStyle.tinted : PGlassStyle.regular,
         child: Center(
-          child: Icon(icon, size: size * 0.48, color: iconColor ?? (tinted ? p.onPrimary : p.fg)),
+          child: Icon(
+            icon,
+            size: size * 0.48,
+            color: iconColor ?? (tinted ? p.onPrimary : p.fg),
+          ),
         ),
       ),
     );

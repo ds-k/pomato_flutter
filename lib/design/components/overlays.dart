@@ -16,7 +16,9 @@ void showPToast(BuildContext context, String message, {IconData? icon}) {
   _toastTimer?.cancel();
   _toastEntry?.remove();
   final key = GlobalKey<_ToastState>();
-  final entry = OverlayEntry(builder: (_) => _Toast(key: key, message: message, icon: icon));
+  final entry = OverlayEntry(
+    builder: (_) => _Toast(key: key, message: message, icon: icon),
+  );
   _toastEntry = entry;
   overlay.insert(entry);
   _toastTimer = Timer(const Duration(milliseconds: 2300), () async {
@@ -38,7 +40,8 @@ class _Toast extends StatefulWidget {
 }
 
 class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: PMotion.slow)..forward();
+  late final _c = AnimationController(vsync: this, duration: PMotion.slow)
+    ..forward();
 
   Future<void> hide() async {
     if (mounted) await _c.reverse();
@@ -54,7 +57,11 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final p = context.p;
     final top = MediaQuery.paddingOf(context).top + 8;
-    final anim = CurvedAnimation(parent: _c, curve: PMotion.emphasized, reverseCurve: Curves.easeIn);
+    final anim = CurvedAnimation(
+      parent: _c,
+      curve: PMotion.emphasized,
+      reverseCurve: Curves.easeIn,
+    );
     return Positioned(
       top: top,
       left: 24,
@@ -63,22 +70,37 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
         child: FadeTransition(
           opacity: _c,
           child: SlideTransition(
-            position: Tween(begin: const Offset(0, -0.8), end: Offset.zero).animate(anim),
+            position: Tween(
+              begin: const Offset(0, -0.8),
+              end: Offset.zero,
+            ).animate(anim),
             child: ScaleTransition(
               scale: Tween(begin: 0.9, end: 1.0).animate(anim),
               child: Center(
                 child: Semantics(
                   liveRegion: true,
                   child: PGlass(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 13,
+                    ),
                     child: Material(
                       type: MaterialType.transparency,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(widget.icon ?? Icons.check_circle_rounded, size: 18, color: p.primary),
+                          Icon(
+                            widget.icon ?? Icons.check_circle_rounded,
+                            size: 18,
+                            color: p.primary,
+                          ),
                           const SizedBox(width: 8),
-                          Flexible(child: Text(widget.message, style: PTypo.subheadStrong.c(p.fg))),
+                          Flexible(
+                            child: Text(
+                              widget.message,
+                              style: PTypo.subheadStrong.c(p.fg),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -122,10 +144,18 @@ Future<bool> showPConfirm(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, style: PTypo.headline.c(p.fg), textAlign: TextAlign.center),
+                  Text(
+                    title,
+                    style: PTypo.headline.c(p.fg),
+                    textAlign: TextAlign.center,
+                  ),
                   if (description != null) ...[
                     const SizedBox(height: 8),
-                    Text(description, style: PTypo.subhead.c(p.fgSecondary), textAlign: TextAlign.center),
+                    Text(
+                      description,
+                      style: PTypo.subhead.c(p.fgSecondary),
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                   const SizedBox(height: 22),
                   Row(
@@ -143,7 +173,9 @@ Future<bool> showPConfirm(
                         child: PButton(
                           label: confirmLabel,
                           size: PButtonSize.medium,
-                          variant: destructive ? PButtonVariant.destructive : PButtonVariant.primary,
+                          variant: destructive
+                              ? PButtonVariant.destructive
+                              : PButtonVariant.primary,
                           onPressed: () => Navigator.pop(ctx, true),
                         ),
                       ),
@@ -157,10 +189,17 @@ Future<bool> showPConfirm(
       );
     },
     transitionBuilder: (_, a, _, child) {
-      final curved = CurvedAnimation(parent: a, curve: PMotion.emphasized, reverseCurve: Curves.easeIn);
+      final curved = CurvedAnimation(
+        parent: a,
+        curve: PMotion.emphasized,
+        reverseCurve: Curves.easeIn,
+      );
       return FadeTransition(
         opacity: a,
-        child: ScaleTransition(scale: Tween(begin: 1.12, end: 1.0).animate(curved), child: child),
+        child: ScaleTransition(
+          scale: Tween(begin: 1.12, end: 1.0).animate(curved),
+          child: child,
+        ),
       );
     },
   );
@@ -168,7 +207,11 @@ Future<bool> showPConfirm(
 }
 
 /// iOS 26 플로팅 유리 시트 — 화면 가장자리에서 살짝 떨어져 떠 있다
-Future<T?> showPSheet<T>(BuildContext context, {String? title, required WidgetBuilder builder}) {
+Future<T?> showPSheet<T>(
+  BuildContext context, {
+  String? title,
+  required WidgetBuilder builder,
+}) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
@@ -179,7 +222,9 @@ Future<T?> showPSheet<T>(BuildContext context, {String? title, required WidgetBu
     builder: (ctx) {
       final p = ctx.p;
       final mq = MediaQuery.of(ctx);
-      final bottom = mq.viewInsets.bottom > 0 ? mq.viewInsets.bottom + 8 : (mq.padding.bottom > 0 ? mq.padding.bottom - 4 : 8.0);
+      final bottom = mq.viewInsets.bottom > 0
+          ? mq.viewInsets.bottom + 8
+          : (mq.padding.bottom > 0 ? mq.padding.bottom - 4 : 8.0);
       return Padding(
         padding: EdgeInsets.fromLTRB(8, 0, 8, bottom),
         child: PGlass(
@@ -197,7 +242,10 @@ Future<T?> showPSheet<T>(BuildContext context, {String? title, required WidgetBu
                     width: 36,
                     height: 5,
                     margin: const EdgeInsets.only(top: 8, bottom: 4),
-                    decoration: BoxDecoration(color: p.fgTertiary, borderRadius: BorderRadius.circular(PRadius.full)),
+                    decoration: BoxDecoration(
+                      color: p.fgTertiary,
+                      borderRadius: BorderRadius.circular(PRadius.full),
+                    ),
                   ),
                 ),
                 if (title != null)
@@ -216,7 +264,12 @@ Future<T?> showPSheet<T>(BuildContext context, {String? title, required WidgetBu
 }
 
 class PActionItem {
-  const PActionItem(this.label, this.onTap, {this.destructive = false, this.icon});
+  const PActionItem(
+    this.label,
+    this.onTap, {
+    this.destructive = false,
+    this.icon,
+  });
   final String label;
   final VoidCallback onTap;
   final bool destructive;
@@ -242,14 +295,27 @@ Future<void> showPActionSheet(BuildContext context, List<PActionItem> items) {
                   item.onTap();
                 },
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 15,
+                  ),
                   child: Row(
                     children: [
                       if (item.icon != null) ...[
-                        Icon(item.icon, size: 22, color: item.destructive ? p.danger : p.fg),
+                        Icon(
+                          item.icon,
+                          size: 22,
+                          color: item.destructive ? p.danger : p.fg,
+                        ),
                         const SizedBox(width: 12),
                       ],
-                      Text(item.label, style: PTypo.body.copyWith(color: item.destructive ? p.danger : p.fg, fontWeight: FontWeight.w500)),
+                      Text(
+                        item.label,
+                        style: PTypo.body.copyWith(
+                          color: item.destructive ? p.danger : p.fg,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ],
                   ),
                 ),

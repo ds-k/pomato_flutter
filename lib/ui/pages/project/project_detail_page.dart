@@ -25,6 +25,7 @@ class ProjectDetailPage extends ConsumerStatefulWidget {
 
 class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
   ({bool isLiked, int likeCount})? _like;
+  int _burst = 0;
   bool _busy = false;
 
   String get _id => widget.projectId;
@@ -50,12 +51,14 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
     if (!await ensureLoggedIn(context, ref)) return;
     final current = _like ?? (isLiked: pr.isLiked, likeCount: pr.likeCount);
     final next = !current.isLiked;
-    setState(() => _like = (isLiked: next, likeCount: current.likeCount + (next ? 1 : -1)));
+    setState(() {
+      _like = (isLiked: next, likeCount: current.likeCount + (next ? 1 : -1));
+      if (next) _burst++;
+    });
     try {
       final res = await ref.read(projectRepositoryProvider).setLike(_id, next);
       if (mounted) setState(() => _like = res);
       ref.invalidate(myProjectsProvider('liked'));
-      if (mounted && next) showPToast(context, '관심 목록에 추가했어요', icon: Icons.favorite_rounded);
     } catch (e) {
       if (mounted) {
         setState(() => _like = current);
@@ -70,14 +73,20 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
     await _guard(() async {
       String? roomId = pr.myChatRoomId;
       if (pr.isOwner) {
-        final proposals = await ref.read(projectRepositoryProvider).proposals(_id);
-        roomId = proposals.where((x) => x.status == ProposalStatus.accepted).firstOrNull?.chatRoomId;
+        final proposals = await ref
+            .read(projectRepositoryProvider)
+            .proposals(_id);
+        roomId = proposals
+            .where((x) => x.status == ProposalStatus.accepted)
+            .firstOrNull
+            ?.chatRoomId;
       } else {
         roomId ??= (await ref.read(chatRepositoryProvider).open(_id)).id;
       }
       if (roomId == null || !mounted) return;
       final id = roomId;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatRoomPage(roomId: id)));
+      await Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => ChatRoomPage(roomId: id)));
       _reload();
     });
   }
@@ -88,14 +97,23 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
     final fresh = await ref.refresh(projectDetailProvider(_id).future);
     if (!mounted) return;
     if (!fresh.canPropose) {
-      showPToast(context, fresh.isOwner ? '내 의뢰에는 지원할 수 없어요' : '이미 지원한 의뢰예요', icon: Icons.info_rounded);
+      showPToast(
+        context,
+        fresh.isOwner ? '내 의뢰에는 지원할 수 없어요' : '이미 지원한 의뢰예요',
+        icon: Icons.info_rounded,
+      );
       return;
     }
     final roomId = await Navigator.of(context).push<String>(
-      MaterialPageRoute(fullscreenDialog: true, builder: (_) => ProposalFormPage(project: fresh)),
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ProposalFormPage(project: fresh),
+      ),
     );
     _reload();
-    if (roomId != null && mounted) showPToast(context, '지원 완료! 채팅으로 이야기를 이어가 보세요');
+    if (roomId != null && mounted) {
+      showPCelebrate(context, '지원서를 보냈어요!', mood: PomatoMood.wink);
+    }
   }
 
   Future<void> _complete() async {
@@ -110,7 +128,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
       await ref.read(projectRepositoryProvider).complete(_id);
       _reload();
       await ref.read(sessionProvider.notifier).refreshMe();
-      if (mounted) showPToast(context, '작업이 완료되었어요. 후기를 남겨주세요!', icon: Icons.celebration_rounded);
+      if (mounted) showPCelebrate(context, '작업 완료! 수고하셨어요');
     });
   }
 
@@ -118,7 +136,10 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
     final target = pr.isOwner ? pr.freelancer : pr.client;
     if (target == null) return;
     final done = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(fullscreenDialog: true, builder: (_) => ReviewWritePage(projectId: _id, target: target)),
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ReviewWritePage(projectId: _id, target: target),
+      ),
     );
     if (done == true) _reload();
   }
@@ -128,13 +149,21 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
       if (pr.status == ProjectStatus.open)
         PActionItem('수정하기', icon: Icons.edit_rounded, () async {
           final updated = await Navigator.of(context).push<String>(
-            MaterialPageRoute(fullscreenDialog: true, builder: (_) => ProjectFormPage(initial: pr)),
+            MaterialPageRoute(
+              fullscreenDialog: true,
+              builder: (_) => ProjectFormPage(initial: pr),
+            ),
           );
           if (updated != null) _reload();
         }),
       if (pr.status == ProjectStatus.open)
         PActionItem('모집 마감하기', icon: Icons.do_not_disturb_on_rounded, () async {
-          final ok = await showPConfirm(context, title: '모집을 마감할까요?', description: '대기중인 지원서는 모두 미선택 처리돼요.', confirmLabel: '마감하기');
+          final ok = await showPConfirm(
+            context,
+            title: '모집을 마감할까요?',
+            description: '대기중인 지원서는 모두 미선택 처리돼요.',
+            confirmLabel: '마감하기',
+          );
           if (!ok) return;
           await _guard(() async {
             await ref.read(projectRepositoryProvider).close(_id);
@@ -142,18 +171,29 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
           });
         }),
       if (pr.status != ProjectStatus.inProgress)
-        PActionItem('삭제하기', icon: Icons.delete_rounded, destructive: true, () async {
-          final ok = await showPConfirm(context, title: '의뢰를 삭제할까요?', description: '지원서와 채팅도 함께 삭제돼요.', confirmLabel: '삭제', destructive: true);
-          if (!ok) return;
-          await _guard(() async {
-            await ref.read(projectRepositoryProvider).delete(_id);
-            invalidateProjectData(ref);
-            if (mounted) {
-              Navigator.of(context).pop();
-              showPToast(context, '의뢰를 삭제했어요', icon: Icons.delete_rounded);
-            }
-          });
-        }),
+        PActionItem(
+          '삭제하기',
+          icon: Icons.delete_rounded,
+          destructive: true,
+          () async {
+            final ok = await showPConfirm(
+              context,
+              title: '의뢰를 삭제할까요?',
+              description: '지원서와 채팅도 함께 삭제돼요.',
+              confirmLabel: '삭제',
+              destructive: true,
+            );
+            if (!ok) return;
+            await _guard(() async {
+              await ref.read(projectRepositoryProvider).delete(_id);
+              invalidateProjectData(ref);
+              if (mounted) {
+                Navigator.of(context).pop();
+                showPToast(context, '의뢰를 삭제했어요', icon: Icons.delete_rounded);
+              }
+            });
+          },
+        ),
     ]);
   }
 
@@ -166,13 +206,21 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
       title: pr?.title,
       largeTitle: true,
       actions: [
-        if (pr != null && pr.isOwner) PGlassIconButton(icon: Icons.more_horiz_rounded, tooltip: '더보기', onTap: () => _showOwnerMenu(pr)),
+        if (pr != null && pr.isOwner)
+          PGlassIconButton(
+            icon: Icons.more_horiz_rounded,
+            tooltip: '더보기',
+            onTap: () => _showOwnerMenu(pr),
+          ),
       ],
       bottomBar: pr == null ? null : _bottomBar(pr),
       body: async.when(
         loading: () => const PLoading(),
         error: (e, _) => PErrorState(error: e, onRetry: _reload),
-        data: (pr) => RefreshIndicator.adaptive(onRefresh: () async => _reload(), child: _Body(project: pr)),
+        data: (pr) => RefreshIndicator.adaptive(
+          onRefresh: () async => _reload(),
+          child: _Body(project: pr),
+        ),
       ),
     );
   }
@@ -185,24 +233,54 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
       return PFloatingBar(
         child: switch (pr.status) {
           ProjectStatus.open => PButton(
-              label: pr.proposalCount == 0 ? '아직 지원자가 없어요' : '지원자 ${pr.proposalCount}명 보기',
-              icon: Icons.people_alt_rounded,
-              onPressed: pr.proposalCount == 0
-                  ? null
-                  : () async {
-                      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProposalsPage(projectId: _id)));
-                      _reload();
-                    },
-            ),
-          ProjectStatus.inProgress => Row(children: [
-              Expanded(child: PButton(label: '채팅', icon: Icons.chat_bubble_rounded, variant: PButtonVariant.secondary, onPressed: _busy ? null : () => _openChat(pr))),
+            label: pr.proposalCount == 0
+                ? '아직 지원자가 없어요'
+                : '지원자 ${pr.proposalCount}명 보기',
+            icon: Icons.people_alt_rounded,
+            onPressed: pr.proposalCount == 0
+                ? null
+                : () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ProposalsPage(projectId: _id),
+                      ),
+                    );
+                    _reload();
+                  },
+          ),
+          ProjectStatus.inProgress => Row(
+            children: [
+              Expanded(
+                child: PButton(
+                  label: '채팅',
+                  icon: Icons.chat_bubble_rounded,
+                  variant: PButtonVariant.secondary,
+                  onPressed: _busy ? null : () => _openChat(pr),
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: PButton(label: '작업 완료', icon: Icons.check_rounded, loading: _busy, onPressed: _complete)),
-            ]),
-          ProjectStatus.completed => pr.hasReviewed
-              ? const PButton(label: '후기를 남겼어요', onPressed: null)
-              : PButton(label: '작업자에게 후기 남기기', icon: Icons.star_rounded, onPressed: () => _writeReview(pr)),
-          ProjectStatus.cancelled => const PButton(label: '모집이 마감된 의뢰예요', onPressed: null),
+              Expanded(
+                child: PButton(
+                  label: '작업 완료',
+                  icon: Icons.check_rounded,
+                  loading: _busy,
+                  onPressed: _complete,
+                ),
+              ),
+            ],
+          ),
+          ProjectStatus.completed =>
+            pr.hasReviewed
+                ? const PButton(label: '후기를 남겼어요', onPressed: null)
+                : PButton(
+                    label: '작업자에게 후기 남기기',
+                    icon: Icons.star_rounded,
+                    onPressed: () => _writeReview(pr),
+                  ),
+          ProjectStatus.cancelled => const PButton(
+            label: '모집이 마감된 의뢰예요',
+            onPressed: null,
+          ),
         },
       );
     }
@@ -211,13 +289,24 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
       return PFloatingBar(
         child: pr.status == ProjectStatus.completed
             ? (pr.hasReviewed
-                ? const PButton(label: '후기를 남겼어요', onPressed: null)
-                : PButton(label: '의뢰인에게 후기 남기기', icon: Icons.star_rounded, onPressed: () => _writeReview(pr)))
-            : PButton(label: '채팅하기', icon: Icons.chat_bubble_rounded, loading: _busy, onPressed: () => _openChat(pr)),
+                  ? const PButton(label: '후기를 남겼어요', onPressed: null)
+                  : PButton(
+                      label: '의뢰인에게 후기 남기기',
+                      icon: Icons.star_rounded,
+                      onPressed: () => _writeReview(pr),
+                    ))
+            : PButton(
+                label: '채팅하기',
+                icon: Icons.chat_bubble_rounded,
+                loading: _busy,
+                onPressed: () => _openChat(pr),
+              ),
       );
     }
 
-    final proposed = pr.myProposal != null && pr.myProposal!.status != ProposalStatus.withdrawn;
+    final proposed =
+        pr.myProposal != null &&
+        pr.myProposal!.status != ProposalStatus.withdrawn;
     return PFloatingBar(
       child: Row(
         children: [
@@ -228,14 +317,22 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
             child: SizedBox(
               width: 48,
               height: 54,
-              child: AnimatedSwitcher(
-                duration: PMotion.normal,
-                transitionBuilder: (c, a) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: PMotion.spring), child: c),
-                child: Icon(
-                  like.isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                  key: ValueKey(like.isLiked),
-                  color: like.isLiked ? p.primary : p.fg,
-                  size: 26,
+              child: PBurst(
+                trigger: _burst,
+                child: AnimatedSwitcher(
+                  duration: PMotion.normal,
+                  transitionBuilder: (c, a) => ScaleTransition(
+                    scale: CurvedAnimation(parent: a, curve: PMotion.spring),
+                    child: c,
+                  ),
+                  child: Icon(
+                    like.isLiked
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    key: ValueKey(like.isLiked),
+                    color: like.isLiked ? p.primary : p.fg,
+                    size: 26,
+                  ),
                 ),
               ),
             ),
@@ -245,15 +342,36 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FittedBox(child: Text(formatWon(pr.budget), style: PTypo.headline.c(p.fg))),
-                Text(pr.negotiable ? '금액 협의 가능' : '금액 협의 불가', style: PTypo.caption.c(pr.negotiable ? p.fgBrand : p.fgSecondary)),
+                FittedBox(
+                  child: Text(
+                    formatWon(pr.budget),
+                    style: PTypo.headline.c(p.fg),
+                  ),
+                ),
+                Text(
+                  pr.negotiable ? '금액 협의 가능' : '금액 협의 불가',
+                  style: PTypo.caption.c(
+                    pr.negotiable ? p.fgBrand : p.fgSecondary,
+                  ),
+                ),
               ],
             ),
           ),
           if (pr.status != ProjectStatus.open)
-            const PButton(label: '모집 마감', expand: false, size: PButtonSize.medium, onPressed: null)
+            const PButton(
+              label: '모집 마감',
+              expand: false,
+              size: PButtonSize.medium,
+              onPressed: null,
+            )
           else if (proposed)
-            PButton(label: '채팅하기', expand: false, size: PButtonSize.medium, loading: _busy, onPressed: () => _openChat(pr))
+            PButton(
+              label: '채팅하기',
+              expand: false,
+              size: PButtonSize.medium,
+              loading: _busy,
+              onPressed: () => _openChat(pr),
+            )
           else ...[
             PButton(
               label: '문의',
@@ -263,7 +381,12 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
               onPressed: _busy ? null : () => _openChat(pr),
             ),
             const SizedBox(width: 6),
-            PButton(label: '지원하기', expand: false, size: PButtonSize.medium, onPressed: _propose),
+            PButton(
+              label: '지원하기',
+              expand: false,
+              size: PButtonSize.medium,
+              onPressed: _propose,
+            ),
           ],
         ],
       ),
@@ -293,18 +416,33 @@ class _Body extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               color: p.bg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(PRadius.sheet)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(PRadius.sheet),
+              ),
             ),
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(children: [
-                  PBadge(pr.status.label, tone: pr.status.tone),
-                  if (dday != null) ...[const SizedBox(width: 6), PBadge(dday, tone: dday == 'D-Day' ? PBadgeTone.danger : PBadgeTone.neutral)],
-                  const SizedBox(width: 8),
-                  Text('${pr.category.label} · ${timeAgo(pr.createdAt)}', style: PTypo.footnote.c(p.fgSecondary)),
-                ]),
+                Row(
+                  children: [
+                    PBadge(pr.status.label, tone: pr.status.tone),
+                    if (dday != null) ...[
+                      const SizedBox(width: 6),
+                      PBadge(
+                        dday,
+                        tone: dday == 'D-Day'
+                            ? PBadgeTone.danger
+                            : PBadgeTone.neutral,
+                      ),
+                    ],
+                    const SizedBox(width: 8),
+                    Text(
+                      '${pr.category.label} · ${timeAgo(pr.createdAt)}',
+                      style: PTypo.footnote.c(p.fgSecondary),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 Text(pr.title, style: PTypo.title1.c(p.fg)),
                 const SizedBox(height: 18),
@@ -312,44 +450,101 @@ class _Body extends StatelessWidget {
                   name: pr.client.nickname,
                   image: pr.client.profileImage,
                   caption: '의뢰인 · 의뢰 ${pr.clientStats.postedCount}건',
-                  trailing: PRating(value: pr.clientStats.ratingAvg, count: pr.clientStats.reviewCount),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => UserProfilePage(userId: pr.client.id))),
+                  trailing: PRating(
+                    value: pr.clientStats.ratingAvg,
+                    count: pr.clientStats.reviewCount,
+                  ),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => UserProfilePage(userId: pr.client.id),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.lg)),
-                  child: Column(children: [
-                    PInfoRow(label: '예산', value: '${formatWon(pr.budget)}${pr.negotiable ? ' · 협의 가능' : ''}', strong: true),
-                    PInfoRow(label: '마감일', value: pr.deadline == null ? '협의' : formatDate(pr.deadline!)),
-                    PInfoRow(label: '분야', value: pr.category.label),
-                  ]),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.fill,
+                    borderRadius: BorderRadius.circular(PRadius.lg),
+                  ),
+                  child: Column(
+                    children: [
+                      PInfoRow(
+                        label: '예산',
+                        value:
+                            '${formatWon(pr.budget)}${pr.negotiable ? ' · 협의 가능' : ''}',
+                        strong: true,
+                      ),
+                      PInfoRow(
+                        label: '마감일',
+                        value: pr.deadline == null
+                            ? '협의'
+                            : formatDate(pr.deadline!),
+                      ),
+                      PInfoRow(label: '분야', value: pr.category.label),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 24),
-                Text(pr.description, style: PTypo.body.copyWith(color: p.fg, height: 1.7)),
+                Text(
+                  pr.description,
+                  style: PTypo.body.copyWith(color: p.fg, height: 1.7),
+                ),
                 const SizedBox(height: 24),
-                Text('지원 ${pr.proposalCount} · 채팅 ${pr.chatCount} · 관심 ${pr.likeCount} · 조회 ${pr.viewCount}', style: PTypo.footnote.c(p.fgTertiary)),
+                Text(
+                  '지원 ${pr.proposalCount} · 채팅 ${pr.chatCount} · 관심 ${pr.likeCount} · 조회 ${pr.viewCount}',
+                  style: PTypo.footnote.c(p.fgTertiary),
+                ),
                 if (pr.freelancer != null) ...[
-                  PSectionHeader(pr.status == ProjectStatus.completed ? '작업한 프리랜서' : '작업중인 프리랜서', padding: const EdgeInsets.only(top: 28, bottom: 12)),
+                  PSectionHeader(
+                    pr.status == ProjectStatus.completed
+                        ? '작업한 프리랜서'
+                        : '작업중인 프리랜서',
+                    padding: const EdgeInsets.only(top: 28, bottom: 12),
+                  ),
                   _PersonRow(
                     name: pr.freelancer!.nickname,
                     image: pr.freelancer!.profileImage,
                     caption: '프리랜서',
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => UserProfilePage(userId: pr.freelancer!.id))),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            UserProfilePage(userId: pr.freelancer!.id),
+                      ),
+                    ),
                   ),
                 ],
                 if (pr.myProposal != null && !pr.isOwner) ...[
-                  PSectionHeader('내 지원서', trailing: PBadge(pr.myProposal!.status.label, tone: pr.myProposal!.status.tone), padding: const EdgeInsets.only(top: 28, bottom: 12)),
+                  PSectionHeader(
+                    '내 지원서',
+                    trailing: PBadge(
+                      pr.myProposal!.status.label,
+                      tone: pr.myProposal!.status.tone,
+                    ),
+                    padding: const EdgeInsets.only(top: 28, bottom: 12),
+                  ),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(PRadius.lg)),
+                    decoration: BoxDecoration(
+                      color: p.primarySoft,
+                      borderRadius: BorderRadius.circular(PRadius.lg),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${formatWon(pr.myProposal!.price)} · ${pr.myProposal!.durationDays}일', style: PTypo.headline.c(p.fg)),
+                        Text(
+                          '${formatWon(pr.myProposal!.price)} · ${pr.myProposal!.durationDays}일',
+                          style: PTypo.headline.c(p.fg),
+                        ),
                         const SizedBox(height: 6),
-                        Text(pr.myProposal!.message, style: PTypo.subhead.c(p.fgSecondary)),
+                        Text(
+                          pr.myProposal!.message,
+                          style: PTypo.subhead.c(p.fgSecondary),
+                        ),
                       ],
                     ),
                   ),
@@ -370,11 +565,11 @@ class _Hero extends StatelessWidget {
   final double topInset;
 
   PomatoMood get _mood => switch (project.status) {
-        ProjectStatus.open => PomatoMood.happy,
-        ProjectStatus.inProgress => PomatoMood.wink,
-        ProjectStatus.completed => PomatoMood.cheer,
-        ProjectStatus.cancelled => PomatoMood.sleepy,
-      };
+    ProjectStatus.open => PomatoMood.happy,
+    ProjectStatus.inProgress => PomatoMood.wink,
+    ProjectStatus.completed => PomatoMood.cheer,
+    ProjectStatus.cancelled => PomatoMood.sleepy,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -390,7 +585,11 @@ class _Hero extends StatelessWidget {
           Positioned(
             right: -70,
             top: topInset - 30,
-            child: Container(width: 240, height: 240, decoration: BoxDecoration(shape: BoxShape.circle, color: shade)),
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: shade),
+            ),
           ),
           Positioned(
             left: -30,
@@ -398,7 +597,10 @@ class _Hero extends StatelessWidget {
             child: Container(
               width: 90,
               height: 90,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(PRadius.lg), color: shade),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(PRadius.lg),
+                color: shade,
+              ),
               transform: Matrix4.rotationZ(0.3),
             ),
           ),
@@ -411,7 +613,10 @@ class _Hero extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(PRadius.lg),
-                boxShadow: PEdge.shadow(PEdge.of(c.color, amount: 0.35), depth: 4),
+                boxShadow: PEdge.shadow(
+                  PEdge.of(c.color, amount: 0.35),
+                  depth: 4,
+                ),
               ),
               child: Icon(c.icon, color: c.color, size: 36),
             ),
@@ -419,7 +624,12 @@ class _Hero extends StatelessWidget {
           Positioned(
             right: 22,
             bottom: 30, // 콘텐츠 시트(-28) 위에 걸터앉도록
-            child: PMascot(size: 84, mood: _mood, animate: true, semanticLabel: '포마토 (${project.status.label})'),
+            child: PMascot(
+              size: 84,
+              mood: _mood,
+              animate: true,
+              semanticLabel: '포마토 (${project.status.label})',
+            ),
           ),
         ],
       ),
@@ -428,7 +638,13 @@ class _Hero extends StatelessWidget {
 }
 
 class _PersonRow extends StatelessWidget {
-  const _PersonRow({required this.name, required this.caption, this.image, this.trailing, this.onTap});
+  const _PersonRow({
+    required this.name,
+    required this.caption,
+    this.image,
+    this.trailing,
+    this.onTap,
+  });
 
   final String name;
   final String caption;

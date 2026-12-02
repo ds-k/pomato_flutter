@@ -8,6 +8,8 @@ export 'tokens.dart';
 export 'theme.dart';
 export 'glass.dart';
 export 'mascot.dart';
+export 'brand/brand.dart';
+export 'motion.dart';
 export 'components/buttons.dart';
 export 'components/inputs.dart';
 export 'components/display.dart';

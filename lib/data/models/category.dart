@@ -7,7 +7,12 @@ enum ProjectCategory {
   video('VIDEO', '영상·사진', Icons.videocam_rounded, Color(0xFF9B51E0)),
   marketing('MARKETING', '마케팅', Icons.campaign_rounded, Color(0xFFF2416B)),
   writing('WRITING', '글쓰기', Icons.edit_rounded, Color(0xFF1FA463)),
-  translation('TRANSLATION', '번역·통역', Icons.translate_rounded, Color(0xFF1597B5)),
+  translation(
+    'TRANSLATION',
+    '번역·통역',
+    Icons.translate_rounded,
+    Color(0xFF1597B5),
+  ),
   etc('ETC', '기타', Icons.auto_awesome_rounded, Color(0xFF7A7F8C));
 
   const ProjectCategory(this.key, this.label, this.icon, this.color);

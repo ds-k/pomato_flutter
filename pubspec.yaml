@@ -20,6 +20,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   material_ui: ^1.12.0
   cupertino_ui: ^1.1.7
+  path_parsing: ^1.1.0
 
 dev_dependencies:
   flutter_test:
@@ -34,8 +35,6 @@ flutter:
   assets:
     - .env
     - assets/images/
-    - assets/images/logo/
-    - assets/images/splash/
     - assets/images/login/
     - assets/icons/
     - assets/icons/bn_icons/

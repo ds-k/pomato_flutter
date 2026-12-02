@@ -17,6 +17,9 @@ enum PButtonVariant {
   /// 회색 채움
   secondary,
 
+  /// 흰 바탕 + 테두리 + 엣지 (랜딩의 보조 버튼)
+  outline,
+
   /// 배경 없는 텍스트 버튼
   plain,
 
@@ -53,7 +56,11 @@ class PButton extends StatelessWidget {
     final enabled = onPressed != null && !loading;
     final (height, hPad, text) = switch (size) {
       PButtonSize.large => (54.0, 24.0, PTypo.headline),
-      PButtonSize.medium => (44.0, 18.0, PTypo.callout.copyWith(fontWeight: FontWeight.w600)),
+      PButtonSize.medium => (
+        44.0,
+        18.0,
+        PTypo.callout.copyWith(fontWeight: FontWeight.w600),
+      ),
       PButtonSize.small => (34.0, 14.0, PTypo.subheadStrong),
     };
 
@@ -79,8 +86,17 @@ class PButton extends StatelessWidget {
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (icon != null) ...[Icon(icon, size: text.fontSize! + 3, color: fg), const SizedBox(width: 6)],
-                    Flexible(child: Text(label, style: text.c(fg), overflow: TextOverflow.ellipsis)),
+                    if (icon != null) ...[
+                      Icon(icon, size: text.fontSize! + 3, color: fg),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: text.c(fg),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
         ),
@@ -106,7 +122,10 @@ class PButton extends StatelessWidget {
     Widget surface(bool pressed) {
       if (!enabled && !loading) {
         return DecoratedBox(
-          decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.full)),
+          decoration: BoxDecoration(
+            color: p.fill,
+            borderRadius: BorderRadius.circular(PRadius.full),
+          ),
           child: content,
         );
       }
@@ -115,21 +134,50 @@ class PButton extends StatelessWidget {
         PButtonVariant.destructive => flat(p.danger, pressed),
         PButtonVariant.glass => PGlass(child: content),
         PButtonVariant.tinted => DecoratedBox(
-            decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(PRadius.full)),
-            child: content,
+          decoration: BoxDecoration(
+            color: p.primarySoft,
+            borderRadius: BorderRadius.circular(PRadius.full),
           ),
+          child: content,
+        ),
         PButtonVariant.secondary => DecoratedBox(
-            decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.full)),
-            child: content,
+          decoration: BoxDecoration(
+            color: p.fill,
+            borderRadius: BorderRadius.circular(PRadius.full),
           ),
+          child: content,
+        ),
+        PButtonVariant.outline => AnimatedContainer(
+          duration: PMotion.fast,
+          transform: Matrix4.translationValues(
+            0,
+            pressed ? PEdge.depth - 1 : 0,
+            0,
+          ),
+          decoration: BoxDecoration(
+            color: p.bgElevated,
+            borderRadius: BorderRadius.circular(PRadius.full),
+            border: Border.all(color: p.separator, width: 1.2),
+            boxShadow: PEdge.shadow(
+              PEdge.neutral(p),
+              depth: pressed ? 1 : PEdge.depth,
+            ),
+          ),
+          child: content,
+        ),
         PButtonVariant.plain => content,
       };
     }
 
-    final hasEdge = variant == PButtonVariant.primary || variant == PButtonVariant.destructive;
+    final hasEdge =
+        variant == PButtonVariant.primary ||
+        variant == PButtonVariant.destructive ||
+        variant == PButtonVariant.outline;
     return Padding(
       // 엣지 두께만큼 아래 공간을 확보해 레이아웃이 흔들리지 않게
-      padding: EdgeInsets.only(bottom: hasEdge && (enabled || loading) ? PEdge.depth : 0),
+      padding: EdgeInsets.only(
+        bottom: hasEdge && (enabled || loading) ? PEdge.depth : 0,
+      ),
       child: PPressable(
         onTap: enabled ? onPressed : null,
         semanticLabel: label,

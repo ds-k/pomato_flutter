@@ -18,7 +18,9 @@ class ProposalsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.p;
     final async = ref.watch(projectProposalsProvider(projectId));
-    final open = ref.watch(projectDetailProvider(projectId)).value?.status == ProjectStatus.open;
+    final open =
+        ref.watch(projectDetailProvider(projectId)).value?.status ==
+        ProjectStatus.open;
 
     return PScaffold(
       title: '지원자',
@@ -26,21 +28,41 @@ class ProposalsPage extends ConsumerWidget {
       background: p.bgGrouped,
       body: async.when(
         loading: () => const PLoading(),
-        error: (e, _) => PErrorState(error: e, onRetry: () => ref.invalidate(projectProposalsProvider(projectId))),
+        error: (e, _) => PErrorState(
+          error: e,
+          onRetry: () => ref.invalidate(projectProposalsProvider(projectId)),
+        ),
         data: (list) => RefreshIndicator.adaptive(
-          onRefresh: () => ref.refresh(projectProposalsProvider(projectId).future),
-          child: PListView(h: PSpace.gutter,
+          onRefresh: () =>
+              ref.refresh(projectProposalsProvider(projectId).future),
+          child: PListView(
+            h: PSpace.gutter,
             children: [
               const PLargeTitle('지원자'),
               if (list.isEmpty)
-                const PEmptyState(icon: Icons.person_search_rounded, title: '아직 지원자가 없어요', mood: PomatoMood.sleepy, description: '지원서가 도착하면 채팅으로 알려드릴게요')
+                const PEmptyState(
+                  icon: Icons.person_search_rounded,
+                  title: '아직 지원자가 없어요',
+                  mood: PomatoMood.sleepy,
+                  description: '지원서가 도착하면 채팅으로 알려드릴게요',
+                )
               else ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                  child: Text('지원서 ${list.length}개 · 한 명을 선택하면 작업이 시작돼요', style: PTypo.footnote.c(p.fgSecondary)),
+                  child: Text(
+                    '지원서 ${list.length}개 · 한 명을 선택하면 작업이 시작돼요',
+                    style: PTypo.footnote.c(p.fgSecondary),
+                  ),
                 ),
-                for (final pr in list) ...[
-                  _ProposalCard(proposal: pr, projectId: projectId, canSelect: open),
+                for (final (i, pr) in list.indexed) ...[
+                  PEntrance(
+                    index: i,
+                    child: _ProposalCard(
+                      proposal: pr,
+                      projectId: projectId,
+                      canSelect: open,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                 ],
               ],
@@ -53,7 +75,11 @@ class ProposalsPage extends ConsumerWidget {
 }
 
 class _ProposalCard extends ConsumerStatefulWidget {
-  const _ProposalCard({required this.proposal, required this.projectId, required this.canSelect});
+  const _ProposalCard({
+    required this.proposal,
+    required this.projectId,
+    required this.canSelect,
+  });
   final Proposal proposal;
   final String projectId;
   final bool canSelect;
@@ -77,9 +103,17 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
     if (!ok) return;
     setState(() => _busy = true);
     try {
-      await ref.read(projectRepositoryProvider).acceptProposal(widget.proposal.id);
+      await ref
+          .read(projectRepositoryProvider)
+          .acceptProposal(widget.proposal.id);
       invalidateProjectData(ref, projectId: widget.projectId);
-      if (mounted) showPToast(context, '${f.nickname}님과 작업을 시작해요!', icon: Icons.handshake_rounded);
+      if (mounted) {
+        showPCelebrate(
+          context,
+          '${f.nickname}님과 작업 시작!',
+          mood: PomatoMood.love,
+        );
+      }
     } catch (e) {
       if (mounted) showPToast(context, e.toString(), icon: Icons.error_rounded);
     } finally {
@@ -88,10 +122,17 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
   }
 
   Future<void> _reject() async {
-    final ok = await showPConfirm(context, title: '이 지원서를 거절할까요?', confirmLabel: '거절', destructive: true);
+    final ok = await showPConfirm(
+      context,
+      title: '이 지원서를 거절할까요?',
+      confirmLabel: '거절',
+      destructive: true,
+    );
     if (!ok) return;
     try {
-      await ref.read(projectRepositoryProvider).rejectProposal(widget.proposal.id);
+      await ref
+          .read(projectRepositoryProvider)
+          .rejectProposal(widget.proposal.id);
       ref.invalidate(projectProposalsProvider(widget.projectId));
     } catch (e) {
       if (mounted) showPToast(context, e.toString(), icon: Icons.error_rounded);
@@ -111,7 +152,9 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PPressable(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => UserProfilePage(userId: f.id))),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => UserProfilePage(userId: f.id)),
+            ),
             haptic: false,
             pressedScale: 0.98,
             semanticLabel: '${f.nickname} 프로필',
@@ -125,10 +168,19 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                     children: [
                       Text(f.nickname, style: PTypo.headline.c(p.fg)),
                       const SizedBox(height: 2),
-                      Row(children: [
-                        PRating(value: f.ratingAvg, count: f.reviewCount ?? 0, size: 13),
-                        Text('  ·  ${timeAgo(pr.createdAt)}', style: PTypo.footnote.c(p.fgSecondary)),
-                      ]),
+                      Row(
+                        children: [
+                          PRating(
+                            value: f.ratingAvg,
+                            count: f.reviewCount ?? 0,
+                            size: 13,
+                          ),
+                          Text(
+                            '  ·  ${timeAgo(pr.createdAt)}',
+                            style: PTypo.footnote.c(p.fgSecondary),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -137,24 +189,42 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                   IconButton(
                     tooltip: '더보기',
                     icon: Icon(Icons.more_horiz_rounded, color: p.fgSecondary),
-                    onPressed: () => showPActionSheet(context, [PActionItem('거절하기', _reject, destructive: true, icon: Icons.close_rounded)]),
+                    onPressed: () => showPActionSheet(context, [
+                      PActionItem(
+                        '거절하기',
+                        _reject,
+                        destructive: true,
+                        icon: Icons.close_rounded,
+                      ),
+                    ]),
                   ),
               ],
             ),
           ),
           if (f.skills.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Wrap(spacing: 6, runSpacing: 6, children: [for (final s in f.skills.take(5)) PTag(s)]),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [for (final s in f.skills.take(5)) PTag(s)],
+            ),
           ],
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.md)),
+            decoration: BoxDecoration(
+              color: p.fill,
+              borderRadius: BorderRadius.circular(PRadius.md),
+            ),
             child: Row(
               children: [
-                Expanded(child: _Metric(label: '제안 금액', value: formatWon(pr.price))),
+                Expanded(
+                  child: _Metric(label: '제안 금액', value: formatWon(pr.price)),
+                ),
                 Container(width: 0.5, height: 30, color: p.separator),
-                Expanded(child: _Metric(label: '작업 기간', value: '${pr.durationDays}일')),
+                Expanded(
+                  child: _Metric(label: '작업 기간', value: '${pr.durationDays}일'),
+                ),
               ],
             ),
           ),
@@ -184,12 +254,24 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                   icon: Icons.chat_bubble_rounded,
                   onPressed: pr.chatRoomId == null
                       ? null
-                      : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatRoomPage(roomId: pr.chatRoomId!))),
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                ChatRoomPage(roomId: pr.chatRoomId!),
+                          ),
+                        ),
                 ),
               ),
               if (pending && widget.canSelect) ...[
                 const SizedBox(width: 8),
-                Expanded(child: PButton(label: '선택하기', size: PButtonSize.medium, loading: _busy, onPressed: _accept)),
+                Expanded(
+                  child: PButton(
+                    label: '선택하기',
+                    size: PButtonSize.medium,
+                    loading: _busy,
+                    onPressed: _accept,
+                  ),
+                ),
               ],
             ],
           ),
@@ -207,10 +289,12 @@ class _Metric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    return Column(children: [
-      Text(label, style: PTypo.caption.c(p.fgSecondary)),
-      const SizedBox(height: 2),
-      Text(value, style: PTypo.headline.c(p.fg)),
-    ]);
+    return Column(
+      children: [
+        Text(label, style: PTypo.caption.c(p.fgSecondary)),
+        const SizedBox(height: 2),
+        Text(value, style: PTypo.headline.c(p.fg)),
+      ],
+    );
   }
 }

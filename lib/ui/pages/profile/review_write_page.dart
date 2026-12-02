@@ -9,7 +9,11 @@ import '../../viewmodels/project_viewmodels.dart';
 
 /// 후기 작성. 성공 시 true 반환
 class ReviewWritePage extends ConsumerStatefulWidget {
-  const ReviewWritePage({super.key, required this.projectId, required this.target});
+  const ReviewWritePage({
+    super.key,
+    required this.projectId,
+    required this.target,
+  });
   final String projectId;
   final UserSummary target;
 
@@ -35,10 +39,16 @@ class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
   Future<void> _submit() async {
     setState(() => _saving = true);
     try {
-      await ref.read(projectRepositoryProvider).review(widget.projectId, rating: _rating, content: _content.text.trim());
+      await ref
+          .read(projectRepositoryProvider)
+          .review(
+            widget.projectId,
+            rating: _rating,
+            content: _content.text.trim(),
+          );
       ref.invalidate(userProfileProvider(widget.target.id));
       if (mounted) {
-        showPToast(context, '후기를 남겼어요. 감사합니다!', icon: Icons.favorite_rounded);
+        showPCelebrate(context, '후기 고마워요!', mood: PomatoMood.love);
         Navigator.pop(context, true);
       }
     } catch (e) {
@@ -55,14 +65,30 @@ class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
     return PScaffold(
       title: '후기 남기기',
       closeIcon: true,
-      bottomBar: PButton(label: '후기 남기기', loading: _saving, onPressed: _valid ? _submit : null),
+      bottomBar: PButton(
+        label: '후기 남기기',
+        loading: _saving,
+        onPressed: _valid ? _submit : null,
+      ),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
-        child: PListView(h: 20, top: 12,
+        child: PListView(
+          h: 20,
+          top: 12,
           children: [
-            Center(child: PAvatar(imageUrl: t.profileImage, name: t.nickname, size: 72)),
+            Center(
+              child: PAvatar(
+                imageUrl: t.profileImage,
+                name: t.nickname,
+                size: 72,
+              ),
+            ),
             const SizedBox(height: 16),
-            Text('${t.nickname}님과의\n거래는 어떠셨나요?', style: PTypo.title2.c(p.fg), textAlign: TextAlign.center),
+            Text(
+              '${t.nickname}님과의\n거래는 어떠셨나요?',
+              style: PTypo.title2.c(p.fg),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 24),
             Semantics(
               label: '별점 $_rating점',
@@ -84,7 +110,11 @@ class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
                           scale: i <= _rating ? 1.12 : 1,
                           duration: PMotion.slow,
                           curve: PMotion.spring,
-                          child: Icon(Icons.star_rounded, size: 48, color: i <= _rating ? PScale.yellow : p.fillStrong),
+                          child: Icon(
+                            Icons.star_rounded,
+                            size: 48,
+                            color: i <= _rating ? PScale.yellow : p.fillStrong,
+                          ),
                         ),
                       ),
                     ),
@@ -92,7 +122,14 @@ class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
               ),
             ),
             const SizedBox(height: 8),
-            SizedBox(height: 22, child: Text(_labels[_rating], style: PTypo.headline.c(p.fgBrand), textAlign: TextAlign.center)),
+            SizedBox(
+              height: 22,
+              child: Text(
+                _labels[_rating],
+                style: PTypo.headline.c(p.fgBrand),
+                textAlign: TextAlign.center,
+              ),
+            ),
             const SizedBox(height: 20),
             PTextField(
               controller: _content,

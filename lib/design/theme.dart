@@ -1,4 +1,5 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,14 +26,24 @@ ThemeData buildPomatoTheme(Brightness brightness) {
   );
 
   return base.copyWith(
-    textTheme: base.textTheme.apply(bodyColor: p.fg, displayColor: p.fg, fontFamily: 'Pretendard'),
+    textTheme: base.textTheme.apply(
+      bodyColor: p.fg,
+      displayColor: p.fg,
+      fontFamily: 'Pretendard',
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      systemOverlayStyle: brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      systemOverlayStyle: brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
     ),
-    dividerTheme: DividerThemeData(color: p.separator, thickness: 0.5, space: 0.5),
+    dividerTheme: DividerThemeData(
+      color: p.separator,
+      thickness: 0.5,
+      space: 0.5,
+    ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: p.primary,
       selectionColor: p.primary.withValues(alpha: 0.25),
@@ -44,11 +55,15 @@ ThemeData buildPomatoTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       headerBackgroundColor: p.primary,
       headerForegroundColor: p.onPrimary,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PRadius.xl)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PRadius.xl),
+      ),
     ),
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-    }),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      },
+    ),
   );
 }

@@ -11,7 +11,8 @@ class PrivacyPolicyPage extends StatelessWidget {
     return PScaffold(
       title: '이용약관',
       largeTitle: true,
-      body: PListView(h: 20,
+      body: PListView(
+        h: 20,
         children: [
           Text('이용약관', style: PTypo.largeTitle.c(p.fg)),
           const SizedBox(height: 16),

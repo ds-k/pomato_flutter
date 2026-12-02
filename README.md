@@ -46,9 +46,34 @@ lib/
 | 내비게이션 | 내비 버튼, 탭바, 시트, 다이얼로그, 토스트, 채팅 입력/헤더 | iOS 26 Liquid Glass |
 | 캔버스 | 버튼, 칩, 세그먼트, 썸네일, 아바타, 히어로, 말풍선, 일러스트 | 플랫 단색 + 블러 없는 하드 엣지(`PEdge`) |
 
-**마스코트 '포마토'** (`PMascot`, `assets/images/logo/pomato_mascot.svg`): 감자처럼 울퉁불퉁한 토마토. 몸통·그늘·잎 3톤 + 얼굴만으로 그려 16px 에서도 읽힙니다. 표정 7종(`happy/wink/cheer/wow/sad/sleepy/love`)으로 빈 화면·에러·의뢰 상태·채팅 안내를 표현하고, `animate: true` 면 통통 튀며 눈을 깜빡여 로딩/작업 중임을 알립니다(시스템 '동작 줄이기' 설정 존중).
+## 브랜드
 
-포마토 오렌지(`#FF5F02`) × **iOS 26 Liquid Glass** 스타일의 자체 디자인 시스템입니다. 라이트/다크 모드를 지원하고(나의 포마토 → 화면), 모든 화면은 `import 'package:pomato_flutter/design/design.dart';` 하나로 사용합니다.
+| | |
+| --- | --- |
+| 심볼 | 넓적한 토마토 + 잎 2장 + 꼭지 + 선 3개짜리 얼굴. 오른쪽 아래 단색 그늘이 유일한 입체 표현 |
+| 라틴 워드마크 `pomato` | 획 두께 22 · x-height 100 의 둥근 모노라인. 첫 `o` 가 심볼이고 잎이 어센더처럼 솟는다 |
+| 한글 워드마크 `포마토` | 같은 모노라인 규칙(획 17)으로 설계 — 라틴과 한 가족 |
+| 색 | 오렌지 `#FF5F02` · 그늘 `#E04F00` · 잎 `#2DB864/#1F8F4C` · 잉크 `#2A1810` · 피치 `#FFE8D6` |
+| 반전 | 오렌지 배경 위: 흰 몸통 + 오렌지 얼굴 + 흰 글자 |
+
+- **단일 소스**: `tool/brand/build_brand.py` 가 `assets/brand/*.svg`(심볼, 워드마크, 앱 아이콘)와 앱에서 쓰는 `lib/design/brand/brand_paths.g.dart` 를 함께 생성합니다. 로고를 고치면 스크립트 한 번으로 둘 다 갱신됩니다.
+- **위젯**: `PBrandSymbol`, `PWordmark(script: latin|hangul, animate:)`, `PLogoLockup`. `animate` 면 획이 순서대로 쓰이고 심볼이 탄성 있게 튀어나옵니다.
+- **앱 아이콘**: `assets/icons/launch/app_icon.png`(피치 배경) → `dart run flutter_launcher_icons`.
+
+**마스코트 '포마토'** (`PMascot`): 심볼과 같은 도형에 짧은 팔만 더한 캐릭터. 표정 7종(`happy/wink/cheer/wow/sad/sleepy/love`) × 포즈 4종(`idle/wave/cheer/float`).
+
+## 모션
+
+| 위치 | 모션 |
+| --- | --- |
+| 스플래시 | 심볼이 떨어져 바운스·착지 스쿼시 → 워드마크 획 쓰기 → 태그라인 → 원형 리빌로 랜딩 |
+| 랜딩 | 구름 2겹 패럴랙스, 반짝이, 둥실 떠서 기우는 포마토, 3.6초마다 헤드라인·표정·포즈 교체, 순차 등장 |
+| 목록 | 의뢰·채팅·지원서·내 작업 스태거 등장 (한 번 본 항목은 재생 안 함) |
+| 인터랙션 | 플랫 버튼이 엣지 위로 눌림, 탭 아이콘 튕김, 관심 하트 버스트, 새 채팅 메시지 팝인 |
+| 축하 | 의뢰 등록·지원·선택·완료·후기 시 포마토 점프 + 색종이 (`showPCelebrate`) |
+| 로딩/빈 화면 | 점프하는 포마토, 손 흔드는 포마토 |
+
+모든 모션은 시스템의 '동작 줄이기' 설정을 따릅니다.
 
 - **재질 `PGlass`**: 배경 blur + 채도 증폭(vibrancy) + 위→아래 광택 + 빛을 받는 스펙큘러 림 + 부유 그림자. 셰이더 없이 만들어 Impeller / Skia / Web 모두에서 동작합니다. `regular / clear / tinted` 3가지.
 - **레이아웃**: `PScaffold` — 투명 내비게이션 바 위에 떠 있는 유리 버튼, 스크롤 엣지 페이드, Large Title, 떠 있는 하단 액션바. 콘텐츠는 바 아래까지 흐르고, 여백은 MediaQuery padding 으로 전달됩니다(직접 padding 을 줄 땐 `PListView`).

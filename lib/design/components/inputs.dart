@@ -75,7 +75,10 @@ class _PTextFieldState extends State<PTextField> {
         if (widget.label != null)
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(widget.label!, style: PTypo.subheadStrong.c(p.fgSecondary)),
+            child: Text(
+              widget.label!,
+              style: PTypo.subheadStrong.c(p.fgSecondary),
+            ),
           ),
         AnimatedContainer(
           duration: PMotion.fast,
@@ -84,15 +87,27 @@ class _PTextFieldState extends State<PTextField> {
             color: focused ? p.bgElevated : p.fill,
             borderRadius: BorderRadius.circular(PRadius.md),
             border: Border.all(
-              color: hasError ? p.danger : (focused ? p.primary : Colors.transparent),
+              color: hasError
+                  ? p.danger
+                  : (focused ? p.primary : Colors.transparent),
               width: 1.5,
             ),
             boxShadow: focused
-                ? [BoxShadow(color: (hasError ? p.danger : p.primary).withValues(alpha: 0.15), blurRadius: 0, spreadRadius: 4)]
+                ? [
+                    BoxShadow(
+                      color: (hasError ? p.danger : p.primary).withValues(
+                        alpha: 0.15,
+                      ),
+                      blurRadius: 0,
+                      spreadRadius: 4,
+                    ),
+                  ]
                 : null,
           ),
           child: Row(
-            crossAxisAlignment: multiline ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            crossAxisAlignment: multiline
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
             children: [
               if (widget.prefixIcon != null) ...[
                 Icon(widget.prefixIcon, size: 20, color: p.fgSecondary),
@@ -129,7 +144,10 @@ class _PTextFieldState extends State<PTextField> {
               if (widget.suffixText != null)
                 Padding(
                   padding: const EdgeInsets.only(left: 8, top: 15, bottom: 15),
-                  child: Text(widget.suffixText!, style: PTypo.bodyStrong.c(p.fgSecondary)),
+                  child: Text(
+                    widget.suffixText!,
+                    style: PTypo.bodyStrong.c(p.fgSecondary),
+                  ),
                 ),
             ],
           ),
@@ -142,7 +160,9 @@ class _PTextFieldState extends State<PTextField> {
                 Expanded(
                   child: Text(
                     widget.errorText ?? widget.description ?? '',
-                    style: PTypo.footnote.c(hasError ? p.danger : p.fgSecondary),
+                    style: PTypo.footnote.c(
+                      hasError ? p.danger : p.fgSecondary,
+                    ),
                   ),
                 ),
                 if (widget.maxLength != null && widget.controller != null)
@@ -163,7 +183,13 @@ class _PTextFieldState extends State<PTextField> {
 
 /// 필터 칩 (캡슐). 선택 시 오렌지 플랫 + 엣지.
 class PChip extends StatelessWidget {
-  const PChip({super.key, required this.label, this.selected = false, this.onTap, this.icon});
+  const PChip({
+    super.key,
+    required this.label,
+    this.selected = false,
+    this.onTap,
+    this.icon,
+  });
 
   final String label;
   final bool selected;
@@ -181,7 +207,10 @@ class PChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[Icon(icon, size: 16, color: fg), const SizedBox(width: 5)],
+            if (icon != null) ...[
+              Icon(icon, size: 16, color: fg),
+              const SizedBox(width: 5),
+            ],
             Text(label, style: PTypo.subheadStrong.c(fg)),
           ],
         ),
@@ -206,7 +235,10 @@ class PChip extends StatelessWidget {
               )
             : DecoratedBox(
                 key: const ValueKey(0),
-                decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.full)),
+                decoration: BoxDecoration(
+                  color: p.fill,
+                  borderRadius: BorderRadius.circular(PRadius.full),
+                ),
                 child: body,
               ),
       ),
@@ -216,7 +248,12 @@ class PChip extends StatelessWidget {
 
 /// 세그먼트 컨트롤 — 회색 트랙 위로 플랫한 선택 알약이 미끄러진다
 class PSegmented extends StatelessWidget {
-  const PSegmented({super.key, required this.segments, required this.index, required this.onChanged});
+  const PSegmented({
+    super.key,
+    required this.segments,
+    required this.index,
+    required this.onChanged,
+  });
 
   final List<String> segments;
   final int index;
@@ -228,7 +265,10 @@ class PSegmented extends StatelessWidget {
     return Container(
       height: 40,
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.full)),
+      decoration: BoxDecoration(
+        color: p.fill,
+        borderRadius: BorderRadius.circular(PRadius.full),
+      ),
       child: LayoutBuilder(
         builder: (context, c) {
           final w = c.maxWidth / segments.length;
@@ -261,7 +301,9 @@ class PSegmented extends StatelessWidget {
                         child: Center(
                           child: AnimatedDefaultTextStyle(
                             duration: PMotion.fast,
-                            style: PTypo.subheadStrong.c(i == index ? p.fg : p.fgSecondary),
+                            style: PTypo.subheadStrong.c(
+                              i == index ? p.fg : p.fgSecondary,
+                            ),
                             child: Text(segments[i]),
                           ),
                         ),
@@ -279,7 +321,12 @@ class PSegmented extends StatelessWidget {
 
 /// 체크박스 (원형, iOS 스타일)
 class PCheck extends StatelessWidget {
-  const PCheck({super.key, required this.label, required this.value, required this.onChanged});
+  const PCheck({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
 
   final String label;
   final bool value;
@@ -303,9 +350,14 @@ class PCheck extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: value ? p.primary : Colors.transparent,
-              border: Border.all(color: value ? p.primary : p.fgTertiary, width: 1.6),
+              border: Border.all(
+                color: value ? p.primary : p.fgTertiary,
+                width: 1.6,
+              ),
             ),
-            child: value ? Icon(Icons.check_rounded, size: 16, color: p.onPrimary) : null,
+            child: value
+                ? Icon(Icons.check_rounded, size: 16, color: p.onPrimary)
+                : null,
           ),
           const SizedBox(width: 8),
           Text(label, style: PTypo.subhead.c(p.fg)),
@@ -317,15 +369,25 @@ class PCheck extends StatelessWidget {
 
 /// 천 단위 콤마 포맷터 (금액 입력)
 class ThousandsFormatter extends TextInputFormatter {
-  static String format(int value) =>
-      value.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+  static String format(int value) => value.toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
 
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) return const TextEditingValue();
-    final text = format(int.parse(digits.length > 12 ? digits.substring(0, 12) : digits));
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    final text = format(
+      int.parse(digits.length > 12 ? digits.substring(0, 12) : digits),
+    );
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 }
 

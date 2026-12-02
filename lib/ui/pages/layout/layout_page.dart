@@ -33,12 +33,20 @@ class LayoutPage extends ConsumerStatefulWidget {
 class _LayoutPageState extends ConsumerState<LayoutPage> {
   Timer? _unreadTimer;
 
-  static const _pages = [HomePage(), MyWorkPage(), ChatListPage(), ProfilePage()];
+  static const _pages = [
+    HomePage(),
+    MyWorkPage(),
+    ChatListPage(),
+    ProfilePage(),
+  ];
 
   @override
   void initState() {
     super.initState();
-    _unreadTimer = Timer.periodic(const Duration(seconds: 15), (_) => ref.invalidate(unreadCountProvider));
+    _unreadTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => ref.invalidate(unreadCountProvider),
+    );
   }
 
   @override
@@ -63,11 +71,18 @@ class _LayoutPageState extends ConsumerState<LayoutPage> {
     if (!await ensureLoggedIn(context, ref)) return;
     if (!mounted) return;
     final created = await Navigator.of(context).push<String>(
-      MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ProjectFormPage()),
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const ProjectFormPage(),
+      ),
     );
     if (created != null && mounted) {
       ref.invalidate(feedProvider);
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProjectDetailPage(projectId: created)));
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ProjectDetailPage(projectId: created),
+        ),
+      );
     }
   }
 
@@ -84,7 +99,11 @@ class _LayoutPageState extends ConsumerState<LayoutPage> {
           Positioned.fill(
             child: MediaQuery(
               // 탭 화면의 스크롤 콘텐츠가 떠 있는 탭바 아래까지 흐르도록 하단 여백을 전달
-              data: mq.copyWith(padding: mq.padding.copyWith(bottom: PFloatingTabBar.heightWithInsets(context))),
+              data: mq.copyWith(
+                padding: mq.padding.copyWith(
+                  bottom: PFloatingTabBar.heightWithInsets(context),
+                ),
+              ),
               child: IndexedStack(index: index, children: _pages),
             ),
           ),
@@ -96,10 +115,27 @@ class _LayoutPageState extends ConsumerState<LayoutPage> {
               index: index,
               onTap: _onTap,
               items: [
-                const PTabItem(label: '홈', icon: Icons.home_outlined, selectedIcon: Icons.home_rounded),
-                const PTabItem(label: '내 작업', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded),
-                PTabItem(label: '채팅', icon: Icons.chat_bubble_outline_rounded, selectedIcon: Icons.chat_bubble_rounded, badge: unread),
-                const PTabItem(label: '나의 포마토', icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded),
+                const PTabItem(
+                  label: '홈',
+                  icon: Icons.home_outlined,
+                  selectedIcon: Icons.home_rounded,
+                ),
+                const PTabItem(
+                  label: '내 작업',
+                  icon: Icons.work_outline_rounded,
+                  selectedIcon: Icons.work_rounded,
+                ),
+                PTabItem(
+                  label: '채팅',
+                  icon: Icons.chat_bubble_outline_rounded,
+                  selectedIcon: Icons.chat_bubble_rounded,
+                  badge: unread,
+                ),
+                const PTabItem(
+                  label: '나의 포마토',
+                  icon: Icons.person_outline_rounded,
+                  selectedIcon: Icons.person_rounded,
+                ),
               ],
               action: PGlassIconButton(
                 icon: Icons.add_rounded,

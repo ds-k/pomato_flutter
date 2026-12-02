@@ -29,12 +29,12 @@ class ChatMessage {
   String get createdAtIso => createdAt.toUtc().toIso8601String();
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
-        id: json['id'] as String,
-        roomId: json['roomId'] as String,
-        senderId: json['senderId'] as String?,
-        content: json['content'] as String,
-        createdAt: _date(json['createdAt']),
-      );
+    id: json['id'] as String,
+    roomId: json['roomId'] as String,
+    senderId: json['senderId'] as String?,
+    content: json['content'] as String,
+    createdAt: _date(json['createdAt']),
+  );
 }
 
 class ChatProject {
@@ -57,14 +57,14 @@ class ChatProject {
   final String? freelancerId;
 
   factory ChatProject.fromJson(Map<String, dynamic> json) => ChatProject(
-        id: json['id'] as String,
-        title: json['title'] as String,
-        category: ProjectCategory.fromKey(json['category'] as String?),
-        budget: json['budget'] as int,
-        status: ProjectStatus.fromKey(json['status'] as String?),
-        clientId: json['clientId'] as String,
-        freelancerId: json['freelancerId'] as String?,
-      );
+    id: json['id'] as String,
+    title: json['title'] as String,
+    category: ProjectCategory.fromKey(json['category'] as String?),
+    budget: json['budget'] as int,
+    status: ProjectStatus.fromKey(json['status'] as String?),
+    clientId: json['clientId'] as String,
+    freelancerId: json['freelancerId'] as String?,
+  );
 }
 
 class ChatRoomSummary {
@@ -86,7 +86,8 @@ class ChatRoomSummary {
   final ChatMessage? lastMessage;
   final int unreadCount;
 
-  factory ChatRoomSummary.fromJson(Map<String, dynamic> json) => ChatRoomSummary(
+  factory ChatRoomSummary.fromJson(Map<String, dynamic> json) =>
+      ChatRoomSummary(
         id: json['id'] as String,
         project: ChatProject.fromJson(json['project'] as Map<String, dynamic>),
         partner: UserSummary.fromJson(json['partner'] as Map<String, dynamic>),
@@ -128,7 +129,9 @@ class ChatRoomDetail {
       partner: UserSummary.fromJson(json['partner'] as Map<String, dynamic>),
       myRole: json['myRole'] as String,
       proposalPrice: p?['price'] as int?,
-      proposalStatus: p == null ? null : ProposalStatus.fromKey(p['status'] as String?),
+      proposalStatus: p == null
+          ? null
+          : ProposalStatus.fromKey(p['status'] as String?),
       proposalId: p?['id'] as String?,
     );
   }

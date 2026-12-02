@@ -5,7 +5,12 @@ import '../models/user.dart';
 
 abstract class IUserRepository {
   Future<Me> getMe();
-  Future<Me> updateMe({String? nickname, String? bio, String? role, List<String>? skills});
+  Future<Me> updateMe({
+    String? nickname,
+    String? bio,
+    String? role,
+    List<String>? skills,
+  });
   Future<UserProfile> getProfile(String userId);
 }
 
@@ -24,14 +29,22 @@ class UserRepository implements IUserRepository {
   }
 
   @override
-  Future<Me> updateMe({String? nickname, String? bio, String? role, List<String>? skills}) async {
+  Future<Me> updateMe({
+    String? nickname,
+    String? bio,
+    String? role,
+    List<String>? skills,
+  }) async {
     try {
-      final res = await _dio.patch('/users/me', data: {
-        'nickname': ?nickname,
-        'bio': ?bio,
-        'role': ?role,
-        'skills': ?skills,
-      });
+      final res = await _dio.patch(
+        '/users/me',
+        data: {
+          'nickname': ?nickname,
+          'bio': ?bio,
+          'role': ?role,
+          'skills': ?skills,
+        },
+      );
       return Me.fromJson(res.data as Map<String, dynamic>);
     } catch (e) {
       throw ApiException.from(e);

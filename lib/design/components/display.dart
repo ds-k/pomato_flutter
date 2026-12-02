@@ -28,10 +28,15 @@ class PBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: tone == PBadgeTone.neutral ? p.fill : color.withValues(alpha: p.isDark ? 0.2 : 0.12),
+        color: tone == PBadgeTone.neutral
+            ? p.fill
+            : color.withValues(alpha: p.isDark ? 0.2 : 0.12),
         borderRadius: BorderRadius.circular(PRadius.full),
       ),
-      child: Text(label, style: PTypo.caption2.copyWith(color: color, height: 1.25)),
+      child: Text(
+        label,
+        style: PTypo.caption2.copyWith(color: color, height: 1.25),
+      ),
     );
   }
 }
@@ -48,11 +53,20 @@ class PTag extends StatelessWidget {
     final p = context.p;
     return Container(
       padding: EdgeInsets.fromLTRB(12, 6, onDelete == null ? 12 : 6, 6),
-      decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.full)),
+      decoration: BoxDecoration(
+        color: p.fill,
+        borderRadius: BorderRadius.circular(PRadius.full),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: PTypo.footnote.copyWith(color: p.fg, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: PTypo.footnote.copyWith(
+              color: p.fg,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           if (onDelete != null) ...[
             const SizedBox(width: 2),
             Semantics(
@@ -60,7 +74,11 @@ class PTag extends StatelessWidget {
               label: '$label 삭제',
               child: GestureDetector(
                 onTap: onDelete,
-                child: Icon(Icons.cancel_rounded, size: 18, color: p.fgTertiary),
+                child: Icon(
+                  Icons.cancel_rounded,
+                  size: 18,
+                  color: p.fgTertiary,
+                ),
               ),
             ),
           ],
@@ -90,7 +108,9 @@ class PAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = (name ?? '').trim();
-    final idx = n.isEmpty ? 0 : n.codeUnits.fold<int>(0, (a, b) => a + b) % _colors.length;
+    final idx = n.isEmpty
+        ? 0
+        : n.codeUnits.fold<int>(0, (a, b) => a + b) % _colors.length;
     final fallback = Container(
       width: size,
       height: size,
@@ -98,13 +118,23 @@ class PAvatar extends StatelessWidget {
       decoration: BoxDecoration(shape: BoxShape.circle, color: _colors[idx]),
       child: Text(
         n.isEmpty ? '?' : n.characters.first,
-        style: PTypo.headline.copyWith(color: Colors.white, fontSize: size * 0.42, fontWeight: FontWeight.w700),
+        style: PTypo.headline.copyWith(
+          color: Colors.white,
+          fontSize: size * 0.42,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
     final url = imageUrl;
     if (url == null || !url.startsWith('http')) return fallback;
     return ClipOval(
-      child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
+      child: Image.network(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
+      ),
     );
   }
 }
@@ -124,8 +154,18 @@ class PRating extends StatelessWidget {
       children: [
         Icon(Icons.star_rounded, size: size + 3, color: PScale.yellow),
         const SizedBox(width: 2),
-        Text(value == null ? '-' : value!.toStringAsFixed(1), style: PTypo.subheadStrong.copyWith(fontSize: size, color: p.fg)),
-        if (count != null) Text(' ($count)', style: PTypo.footnote.copyWith(fontSize: size - 1, color: p.fgSecondary)),
+        Text(
+          value == null ? '-' : value!.toStringAsFixed(1),
+          style: PTypo.subheadStrong.copyWith(fontSize: size, color: p.fg),
+        ),
+        if (count != null)
+          Text(
+            ' ($count)',
+            style: PTypo.footnote.copyWith(
+              fontSize: size - 1,
+              color: p.fgSecondary,
+            ),
+          ),
       ],
     );
   }
@@ -171,7 +211,18 @@ class PEmptyState extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Positioned(left: 12, top: 0, child: PMascot(size: 96, mood: mood, animate: true)),
+                  Positioned(
+                    left: 12,
+                    top: 0,
+                    child: PMascot(
+                      size: 96,
+                      mood: mood,
+                      pose: mood == PomatoMood.sad || mood == PomatoMood.sleepy
+                          ? PomatoPose.idle
+                          : PomatoPose.wave,
+                      animate: true,
+                    ),
+                  ),
                   Positioned(
                     right: 0,
                     bottom: 4,
@@ -191,10 +242,18 @@ class PEmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Text(title, style: PTypo.title3.c(p.fg), textAlign: TextAlign.center),
+            Text(
+              title,
+              style: PTypo.title3.c(p.fg),
+              textAlign: TextAlign.center,
+            ),
             if (description != null) ...[
               const SizedBox(height: 6),
-              Text(description!, style: PTypo.subhead.c(p.fgSecondary), textAlign: TextAlign.center),
+              Text(
+                description!,
+                style: PTypo.subhead.c(p.fgSecondary),
+                textAlign: TextAlign.center,
+              ),
             ],
             if (action != null) ...[const SizedBox(height: 22), action!],
           ],
@@ -206,7 +265,14 @@ class PEmptyState extends StatelessWidget {
 
 /// iOS inset-grouped 카드
 class PCard extends StatelessWidget {
-  const PCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.margin, this.onTap, this.highlight});
+  const PCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.margin,
+    this.onTap,
+    this.highlight,
+  });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -223,18 +289,30 @@ class PCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.bgElevated,
         borderRadius: BorderRadius.circular(PRadius.lg),
-        border: highlight != null ? Border.all(color: highlight!, width: 1.5) : null,
+        border: highlight != null
+            ? Border.all(color: highlight!, width: 1.5)
+            : null,
       ),
       child: child,
     );
     if (onTap == null) return card;
-    return PPressable(onTap: onTap, pressedScale: 0.98, haptic: false, child: card);
+    return PPressable(
+      onTap: onTap,
+      pressedScale: 0.98,
+      haptic: false,
+      child: card,
+    );
   }
 }
 
 /// 섹션 제목 (grouped list header)
 class PSectionHeader extends StatelessWidget {
-  const PSectionHeader(this.title, {super.key, this.trailing, this.padding = const EdgeInsets.fromLTRB(20, 24, 20, 8)});
+  const PSectionHeader(
+    this.title, {
+    super.key,
+    this.trailing,
+    this.padding = const EdgeInsets.fromLTRB(20, 24, 20, 8),
+  });
 
   final String title;
   final Widget? trailing;
@@ -257,7 +335,16 @@ class PSectionHeader extends StatelessWidget {
 
 /// 그룹 리스트의 한 줄
 class PListRow extends StatelessWidget {
-  const PListRow({super.key, required this.title, this.icon, this.iconColor, this.trailing, this.onTap, this.destructive = false, this.value});
+  const PListRow({
+    super.key,
+    required this.title,
+    this.icon,
+    this.iconColor,
+    this.trailing,
+    this.onTap,
+    this.destructive = false,
+    this.value,
+  });
 
   final String title;
   final IconData? icon;
@@ -291,7 +378,10 @@ class PListRow extends StatelessWidget {
             ],
             Expanded(child: Text(title, style: PTypo.body.c(color))),
             if (value != null) Text(value!, style: PTypo.body.c(p.fgSecondary)),
-            trailing ?? (onTap != null && !destructive ? Icon(Icons.chevron_right_rounded, color: p.fgTertiary) : const SizedBox.shrink()),
+            trailing ??
+                (onTap != null && !destructive
+                    ? Icon(Icons.chevron_right_rounded, color: p.fgTertiary)
+                    : const SizedBox.shrink()),
           ],
         ),
       ),
@@ -301,7 +391,11 @@ class PListRow extends StatelessWidget {
 
 /// 여러 줄을 하나의 둥근 카드로 묶고 사이에 inset 구분선을 넣는다
 class PListGroup extends StatelessWidget {
-  const PListGroup({super.key, required this.children, this.margin = const EdgeInsets.symmetric(horizontal: PSpace.gutter)});
+  const PListGroup({
+    super.key,
+    required this.children,
+    this.margin = const EdgeInsets.symmetric(horizontal: PSpace.gutter),
+  });
 
   final List<Widget> children;
   final EdgeInsetsGeometry margin;
@@ -312,13 +406,22 @@ class PListGroup extends StatelessWidget {
     return Container(
       margin: margin,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: p.bgElevated, borderRadius: BorderRadius.circular(PRadius.lg)),
+      decoration: BoxDecoration(
+        color: p.bgElevated,
+        borderRadius: BorderRadius.circular(PRadius.lg),
+      ),
       child: Material(
         type: MaterialType.transparency,
         child: Column(
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) Divider(height: 0.5, thickness: 0.5, indent: 58, color: p.separator),
+              if (i > 0)
+                Divider(
+                  height: 0.5,
+                  thickness: 0.5,
+                  indent: 58,
+                  color: p.separator,
+                ),
               children[i],
             ],
           ],
@@ -329,7 +432,12 @@ class PListGroup extends StatelessWidget {
 }
 
 class PInfoRow extends StatelessWidget {
-  const PInfoRow({super.key, required this.label, required this.value, this.strong = false});
+  const PInfoRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.strong = false,
+  });
 
   final String label;
   final String value;
@@ -343,8 +451,16 @@ class PInfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 64, child: Text(label, style: PTypo.subhead.c(p.fgSecondary))),
-          Expanded(child: Text(value, style: (strong ? PTypo.subheadStrong : PTypo.subhead).c(p.fg))),
+          SizedBox(
+            width: 64,
+            child: Text(label, style: PTypo.subhead.c(p.fgSecondary)),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: (strong ? PTypo.subheadStrong : PTypo.subhead).c(p.fg),
+            ),
+          ),
         ],
       ),
     );
@@ -357,8 +473,13 @@ class PDivider extends StatelessWidget {
   final double indent;
 
   @override
-  Widget build(BuildContext context) =>
-      Divider(height: 0.5, thickness: 0.5, indent: indent, endIndent: PSpace.gutter, color: context.p.separator);
+  Widget build(BuildContext context) => Divider(
+    height: 0.5,
+    thickness: 0.5,
+    indent: indent,
+    endIndent: PSpace.gutter,
+    color: context.p.separator,
+  );
 }
 
 /// 에러 + 다시 시도
@@ -375,7 +496,13 @@ class PErrorState extends StatelessWidget {
       mood: PomatoMood.sad,
       title: '불러오지 못했어요',
       description: error.toString(),
-      action: PButton(label: '다시 시도', variant: PButtonVariant.secondary, size: PButtonSize.medium, expand: false, onPressed: onRetry),
+      action: PButton(
+        label: '다시 시도',
+        variant: PButtonVariant.secondary,
+        size: PButtonSize.medium,
+        expand: false,
+        onPressed: onRetry,
+      ),
     );
   }
 }

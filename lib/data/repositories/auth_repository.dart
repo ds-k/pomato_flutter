@@ -16,10 +16,10 @@ class AuthRepository implements IAuthRepository {
   @override
   Future<Tokens> socialLogin(String token, String provider) async {
     try {
-      final res = await _dio.post('/auth/social-login', data: {
-        'token': token,
-        'provider': provider,
-      });
+      final res = await _dio.post(
+        '/auth/social-login',
+        data: {'token': token, 'provider': provider},
+      );
       return tokensFromJson(res.data as Map<String, dynamic>);
     } catch (e) {
       throw ApiException.from(e);

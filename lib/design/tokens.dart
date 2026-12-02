@@ -190,21 +190,74 @@ extension PContext on BuildContext {
 
 /// iOS 타입 스케일 (Pretendard). 색은 DefaultTextStyle(fg)을 따르고, 필요 시 copyWith.
 abstract final class PTypo {
-  static const _base = TextStyle(fontFamily: 'Pretendard', letterSpacing: -0.3, height: 1.3);
+  static const _base = TextStyle(
+    fontFamily: 'Pretendard',
+    letterSpacing: -0.3,
+    height: 1.3,
+  );
 
-  static final largeTitle = _base.copyWith(fontSize: 32, fontWeight: FontWeight.w800, height: 1.2, letterSpacing: -0.6);
-  static final title1 = _base.copyWith(fontSize: 26, fontWeight: FontWeight.w700, height: 1.25, letterSpacing: -0.5);
-  static final title2 = _base.copyWith(fontSize: 22, fontWeight: FontWeight.w700, height: 1.3);
-  static final title3 = _base.copyWith(fontSize: 19, fontWeight: FontWeight.w700);
-  static final headline = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w600);
-  static final body = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w400, height: 1.5);
-  static final bodyStrong = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w600, height: 1.45);
-  static final callout = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w500);
-  static final subhead = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w400, height: 1.45);
-  static final subheadStrong = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w600);
-  static final footnote = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w400);
-  static final caption = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: -0.1);
-  static final caption2 = _base.copyWith(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0);
+  static final largeTitle = _base.copyWith(
+    fontSize: 32,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+    letterSpacing: -0.6,
+  );
+  static final title1 = _base.copyWith(
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.5,
+  );
+  static final title2 = _base.copyWith(
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+    height: 1.3,
+  );
+  static final title3 = _base.copyWith(
+    fontSize: 19,
+    fontWeight: FontWeight.w700,
+  );
+  static final headline = _base.copyWith(
+    fontSize: 17,
+    fontWeight: FontWeight.w600,
+  );
+  static final body = _base.copyWith(
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    height: 1.5,
+  );
+  static final bodyStrong = _base.copyWith(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.45,
+  );
+  static final callout = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+  );
+  static final subhead = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: 1.45,
+  );
+  static final subheadStrong = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+  );
+  static final footnote = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+  );
+  static final caption = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -0.1,
+  );
+  static final caption2 = _base.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+  );
 }
 
 extension PTextStyleX on TextStyle {
@@ -249,11 +302,14 @@ abstract final class PEdge {
   static const depth = 3.0;
 
   /// 채움색보다 한 톤 어두운 엣지 색
-  static Color of(Color fill, {double amount = 0.22}) => Color.lerp(fill, Colors.black, amount)!;
+  static Color of(Color fill, {double amount = 0.22}) =>
+      Color.lerp(fill, Colors.black, amount)!;
 
   /// 흰 카드 등 밝은 면의 엣지 (라이트: 연회색 / 다크: 검정)
-  static Color neutral(PPalette p) => p.isDark ? Colors.black : const Color(0xFFE3E3EA);
+  static Color neutral(PPalette p) =>
+      p.isDark ? Colors.black : const Color(0xFFE3E3EA);
 
-  static List<BoxShadow> shadow(Color color, {double depth = PEdge.depth}) =>
-      [BoxShadow(color: color, offset: Offset(0, depth), blurRadius: 0)];
+  static List<BoxShadow> shadow(Color color, {double depth = PEdge.depth}) => [
+    BoxShadow(color: color, offset: Offset(0, depth), blurRadius: 0),
+  ];
 }

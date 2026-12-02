@@ -1,8 +1,8 @@
 String formatWon(int value) {
   final s = value.toString().replaceAllMapped(
-        RegExp(r'\B(?=(\d{3})+(?!\d))'),
-        (_) => ',',
-      );
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
   return '$s원';
 }
 
@@ -43,7 +43,11 @@ String formatTime(DateTime d) {
 /// 마감일까지 D-n
 String? dDay(DateTime? deadline, {DateTime? now}) {
   if (deadline == null) return null;
-  final today = DateTime((now ?? DateTime.now()).year, (now ?? DateTime.now()).month, (now ?? DateTime.now()).day);
+  final today = DateTime(
+    (now ?? DateTime.now()).year,
+    (now ?? DateTime.now()).month,
+    (now ?? DateTime.now()).day,
+  );
   final target = DateTime(deadline.year, deadline.month, deadline.day);
   final days = target.difference(today).inDays;
   if (days < 0) return '마감';

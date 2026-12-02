@@ -51,13 +51,19 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final List<Widget> content;
     if (_submitted == null) {
       content = [
-        PSectionHeader('추천 검색어', padding: const EdgeInsets.fromLTRB(20, 16, 20, 12)),
+        PSectionHeader(
+          '추천 검색어',
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: PSpace.gutter),
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [for (final s in _suggestions) PChip(label: s, onTap: () => _search(s))],
+            children: [
+              for (final s in _suggestions)
+                PChip(label: s, onTap: () => _search(s)),
+            ],
           ),
         ),
       ];
@@ -68,20 +74,31 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         content = [const SizedBox(height: 60), const PLoading()];
       } else if (feed.items.isEmpty) {
         content = [
-          PEmptyState(icon: Icons.search_off_rounded, title: "'$_submitted' 결과가 없어요", mood: PomatoMood.wow, description: '다른 검색어로 찾아보세요'),
+          PEmptyState(
+            icon: Icons.search_off_rounded,
+            title: "'$_submitted' 결과가 없어요",
+            mood: PomatoMood.wow,
+            description: '다른 검색어로 찾아보세요',
+          ),
         ];
       } else {
         content = [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-            child: Text('의뢰 ${feed.items.length}${feed.hasMore ? '+' : ''}개', style: PTypo.footnote.c(p.fgSecondary)),
+            child: Text(
+              '의뢰 ${feed.items.length}${feed.hasMore ? '+' : ''}개',
+              style: PTypo.footnote.c(p.fgSecondary),
+            ),
           ),
           for (var i = 0; i < feed.items.length; i++) ...[
             if (i > 0) const PDivider(indent: PSpace.gutter + 106),
             ProjectListTile(
               project: feed.items[i],
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => ProjectDetailPage(projectId: feed.items[i].id)),
+                MaterialPageRoute(
+                  builder: (_) =>
+                      ProjectDetailPage(projectId: feed.items[i].id),
+                ),
               ),
             ),
           ],
@@ -93,12 +110,20 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       title: '검색',
       body: NotificationListener<ScrollNotification>(
         onNotification: (n) {
-          if (_submitted != null && n.metrics.pixels > n.metrics.maxScrollExtent - 400) {
-            ref.read(feedProvider((category: null, query: _submitted)).notifier).loadMore();
+          if (_submitted != null &&
+              n.metrics.pixels > n.metrics.maxScrollExtent - 400) {
+            ref
+                .read(
+                  feedProvider((category: null, query: _submitted)).notifier,
+                )
+                .loadMore();
           }
           return false;
         },
-        child: ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [field, ...content]),
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          children: [field, ...content],
+        ),
       ),
     );
   }

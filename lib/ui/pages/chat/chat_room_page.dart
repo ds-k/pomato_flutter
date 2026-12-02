@@ -31,6 +31,9 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
   bool _polling = false;
   int _tempSeq = 0;
 
+  /// 처음 불러온 메시지는 그대로, 이후 도착/전송한 메시지만 팝인 모션
+  final _initialIds = <String>{};
+
   @override
   void initState() {
     super.initState();
@@ -47,11 +50,15 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
   Future<void> _load() async {
     final repo = ref.read(chatRepositoryProvider);
     try {
-      final (room, messages) = await (repo.room(widget.roomId), repo.messages(widget.roomId)).wait;
+      final (room, messages) = await (
+        repo.room(widget.roomId),
+        repo.messages(widget.roomId),
+      ).wait;
       if (!mounted) return;
       setState(() {
         _room = room;
         _messages = messages;
+        _initialIds.addAll(messages.map((m) => m.id));
         _error = null;
       });
       _poll?.cancel();
@@ -68,8 +75,10 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
     } catch (_) {}
   }
 
-  List<ChatMessage> get _confirmed => _messages.where((m) => !m.pending && !m.failed).toList();
-  List<ChatMessage> get _local => _messages.where((m) => m.pending || m.failed).toList();
+  List<ChatMessage> get _confirmed =>
+      _messages.where((m) => !m.pending && !m.failed).toList();
+  List<ChatMessage> get _local =>
+      _messages.where((m) => m.pending || m.failed).toList();
 
   Future<void> _fetchNew() async {
     if (_polling) return;
@@ -77,7 +86,9 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
     try {
       final confirmed = _confirmed;
       final after = confirmed.isEmpty ? null : confirmed.last.createdAtIso;
-      final fresh = await ref.read(chatRepositoryProvider).messages(widget.roomId, after: after);
+      final fresh = await ref
+          .read(chatRepositoryProvider)
+          .messages(widget.roomId, after: after);
       if (!mounted || fresh.isEmpty) return;
       final known = _messages.map((m) => m.id).toSet();
       final added = fresh.where((m) => !known.contains(m.id)).toList();
@@ -102,12 +113,18 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
       createdAt: DateTime.now(),
       pending: true,
     );
-    setState(() => _messages = [..._messages.where((m) => m.id != temp.id), temp]);
+    setState(
+      () => _messages = [..._messages.where((m) => m.id != temp.id), temp],
+    );
     try {
-      final saved = await ref.read(chatRepositoryProvider).send(widget.roomId, text);
+      final saved = await ref
+          .read(chatRepositoryProvider)
+          .send(widget.roomId, text);
       if (!mounted) return;
       setState(() {
-        final rest = _messages.where((m) => m.id != temp.id && m.id != saved.id).toList();
+        final rest = _messages
+            .where((m) => m.id != temp.id && m.id != saved.id)
+            .toList();
         _messages = [
           ...rest.where((m) => !m.pending && !m.failed),
           saved,
@@ -120,7 +137,14 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
         _messages = [
           for (final m in _messages)
             m.id == temp.id
-                ? ChatMessage(id: m.id, roomId: m.roomId, senderId: m.senderId, content: m.content, createdAt: m.createdAt, failed: true)
+                ? ChatMessage(
+                    id: m.id,
+                    roomId: m.roomId,
+                    senderId: m.senderId,
+                    content: m.content,
+                    createdAt: m.createdAt,
+                    failed: true,
+                  )
                 : m,
         ];
       });
@@ -138,7 +162,9 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
     );
     if (!ok) return;
     try {
-      await ref.read(projectRepositoryProvider).acceptProposal(room.proposalId!);
+      await ref
+          .read(projectRepositoryProvider)
+          .acceptProposal(room.proposalId!);
       invalidateProjectData(ref, projectId: room.project.id);
       await _reloadRoom();
       await _fetchNew();
@@ -155,37 +181,47 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
       actions: [
         if (room != null)
           PPressable(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => UserProfilePage(userId: room.partner.id))),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => UserProfilePage(userId: room.partner.id),
+              ),
+            ),
             semanticLabel: '${room.partner.nickname} 프로필',
             child: PGlass(
               circle: true,
               width: 44,
               height: 44,
               padding: const EdgeInsets.all(4),
-              child: PAvatar(imageUrl: room.partner.profileImage, name: room.partner.nickname, size: 36),
+              child: PAvatar(
+                imageUrl: room.partner.profileImage,
+                name: room.partner.nickname,
+                size: 36,
+              ),
             ),
           ),
       ],
       bottomBarHeight: 56,
-      bottomBar: room == null ? null : _InputBar(controller: _input, onSend: () => _send()),
+      bottomBar: room == null
+          ? null
+          : _InputBar(controller: _input, onSend: () => _send()),
       body: _error != null
           ? PErrorState(error: _error!, onRetry: _load)
           : room == null
-              ? const PLoading()
-              // Builder: PScaffold 가 전달하는 바 여백(MediaQuery)을 읽기 위해
-              : Builder(
-                  builder: (inner) => Stack(
-                    children: [
-                      Positioned.fill(child: _buildMessages(inner, room)),
-                      Positioned(
-                        left: PSpace.gutter,
-                        right: PSpace.gutter,
-                        top: MediaQuery.paddingOf(inner).top + 4,
-                        child: _ProjectHeader(room: room, onAccept: _accept),
-                      ),
-                    ],
+          ? const PLoading()
+          // Builder: PScaffold 가 전달하는 바 여백(MediaQuery)을 읽기 위해
+          : Builder(
+              builder: (inner) => Stack(
+                children: [
+                  Positioned.fill(child: _buildMessages(inner, room)),
+                  Positioned(
+                    left: PSpace.gutter,
+                    right: PSpace.gutter,
+                    top: MediaQuery.paddingOf(inner).top + 4,
+                    child: _ProjectHeader(room: room, onAccept: _accept),
                   ),
-                ),
+                ],
+              ),
+            ),
     );
   }
 
@@ -199,33 +235,54 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
         reverse: true,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         // reverse 리스트: bottom 이 시작점. 상단엔 고정 헤더 높이만큼 더 띄운다.
-        padding: EdgeInsets.fromLTRB(PSpace.gutter, insets.bottom, PSpace.gutter, insets.top + 84),
+        padding: EdgeInsets.fromLTRB(
+          PSpace.gutter,
+          insets.bottom,
+          PSpace.gutter,
+          insets.top + 84,
+        ),
         itemCount: msgs.length,
         itemBuilder: (context, i) {
           final m = msgs[i];
           final older = i + 1 < msgs.length ? msgs[i + 1] : null;
           final newer = i > 0 ? msgs[i - 1] : null;
-          final showDate = older == null || !_sameDay(older.createdAt, m.createdAt);
-          final showTime = newer == null || newer.senderId != m.senderId || newer.createdAt.difference(m.createdAt).inMinutes >= 1;
-          final firstOfGroup = older == null || older.senderId != m.senderId || showDate;
+          final showDate =
+              older == null || !_sameDay(older.createdAt, m.createdAt);
+          final showTime =
+              newer == null ||
+              newer.senderId != m.senderId ||
+              newer.createdAt.difference(m.createdAt).inMinutes >= 1;
+          final firstOfGroup =
+              older == null || older.senderId != m.senderId || showDate;
           final lastOfGroup = newer == null || newer.senderId != m.senderId;
 
           return Column(
             children: [
               if (showDate) _DateDivider(date: m.createdAt),
               if (m.isSystem)
-                _SystemMessage(message: m)
+                PEntrance(
+                  enabled: !_initialIds.contains(m.id),
+                  scale: 0.8,
+                  child: _SystemMessage(message: m),
+                )
               else
-                _Bubble(
-                  message: m,
-                  mine: m.senderId == myId,
-                  showTime: showTime,
-                  topGap: firstOfGroup ? 12 : 3,
-                  tail: lastOfGroup,
-                  partner: room.partner.nickname,
-                  partnerImage: room.partner.profileImage,
-                  showAvatar: lastOfGroup,
-                  onRetry: m.failed ? () => _send(m) : null,
+                PEntrance(
+                  enabled:
+                      !_initialIds.contains(m.id) && !m.id.startsWith('temp') ||
+                      m.pending,
+                  offset: 14,
+                  scale: 0.85,
+                  child: _Bubble(
+                    message: m,
+                    mine: m.senderId == myId,
+                    showTime: showTime,
+                    topGap: firstOfGroup ? 12 : 3,
+                    tail: lastOfGroup,
+                    partner: room.partner.nickname,
+                    partnerImage: room.partner.profileImage,
+                    showAvatar: lastOfGroup,
+                    onRetry: m.failed ? () => _send(m) : null,
+                  ),
                 ),
             ],
           );
@@ -234,7 +291,8 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
     );
   }
 
-  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 }
 
 class _ProjectHeader extends StatelessWidget {
@@ -246,9 +304,14 @@ class _ProjectHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.p;
     final pr = room.project;
-    final canAccept = room.isClient && pr.status == ProjectStatus.open && room.proposalStatus == ProposalStatus.pending;
+    final canAccept =
+        room.isClient &&
+        pr.status == ProjectStatus.open &&
+        room.proposalStatus == ProposalStatus.pending;
     return PPressable(
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProjectDetailPage(projectId: pr.id))),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => ProjectDetailPage(projectId: pr.id)),
+      ),
       haptic: false,
       pressedScale: 0.98,
       semanticLabel: '의뢰 보기: ${pr.title}',
@@ -263,20 +326,37 @@ class _ProjectHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(children: [
-                    PBadge(pr.status.label, tone: pr.status.tone),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(pr.title, style: PTypo.subheadStrong.c(p.fg), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                  ]),
+                  Row(
+                    children: [
+                      PBadge(pr.status.label, tone: pr.status.tone),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          pr.title,
+                          style: PTypo.subheadStrong.c(p.fg),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 3),
                   Text(
-                    room.proposalPrice != null ? '제안 ${formatWon(room.proposalPrice!)} · 예산 ${formatWon(pr.budget)}' : '예산 ${formatWon(pr.budget)}',
+                    room.proposalPrice != null
+                        ? '제안 ${formatWon(room.proposalPrice!)} · 예산 ${formatWon(pr.budget)}'
+                        : '예산 ${formatWon(pr.budget)}',
                     style: PTypo.caption.c(p.fgSecondary),
                   ),
                 ],
               ),
             ),
-            if (canAccept) PButton(label: '선택', size: PButtonSize.small, expand: false, onPressed: onAccept),
+            if (canAccept)
+              PButton(
+                label: '선택',
+                size: PButtonSize.small,
+                expand: false,
+                onPressed: onAccept,
+              ),
           ],
         ),
       ),
@@ -297,8 +377,14 @@ class _DateDivider extends StatelessWidget {
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(PRadius.full)),
-          child: Text('${date.month}월 ${date.day}일 ${week[date.weekday - 1]}요일', style: PTypo.caption.c(p.fgSecondary)),
+          decoration: BoxDecoration(
+            color: p.fill,
+            borderRadius: BorderRadius.circular(PRadius.full),
+          ),
+          child: Text(
+            '${date.month}월 ${date.day}일 ${week[date.weekday - 1]}요일',
+            style: PTypo.caption.c(p.fgSecondary),
+          ),
         ),
       ),
     );
@@ -316,8 +402,8 @@ class _SystemMessage extends StatelessWidget {
     final mood = c.contains('완료')
         ? PomatoMood.cheer
         : c.contains('수락')
-            ? PomatoMood.love
-            : PomatoMood.wink;
+        ? PomatoMood.love
+        : PomatoMood.wink;
     // 포마토가 직접 알려주는 안내 카드 (플랫 + 엣지)
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
@@ -332,8 +418,14 @@ class _SystemMessage extends StatelessWidget {
               decoration: BoxDecoration(
                 color: p.primarySoft,
                 borderRadius: BorderRadius.circular(PRadius.lg),
-                border: Border.all(color: p.primary.withValues(alpha: 0.25), width: 1.5),
-                boxShadow: PEdge.shadow(p.primary.withValues(alpha: 0.25), depth: 3),
+                border: Border.all(
+                  color: p.primary.withValues(alpha: 0.25),
+                  width: 1.5,
+                ),
+                boxShadow: PEdge.shadow(
+                  p.primary.withValues(alpha: 0.25),
+                  depth: 3,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,7 +484,13 @@ class _Bubble extends StatelessWidget {
           bottomRight: mine && tail ? small : r,
         ),
       ),
-      child: Text(message.content, style: PTypo.body.copyWith(color: mine ? Colors.white : p.fg, height: 1.4)),
+      child: Text(
+        message.content,
+        style: PTypo.body.copyWith(
+          color: mine ? Colors.white : p.fg,
+          height: 1.4,
+        ),
+      ),
     );
 
     final Widget meta;
@@ -400,12 +498,25 @@ class _Bubble extends StatelessWidget {
       meta = Semantics(
         button: true,
         label: '다시 보내기',
-        child: GestureDetector(onTap: onRetry, child: Icon(Icons.error_rounded, color: p.danger, size: 20)),
+        child: GestureDetector(
+          onTap: onRetry,
+          child: Icon(Icons.error_rounded, color: p.danger, size: 20),
+        ),
       );
     } else if (message.pending) {
-      meta = SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5, color: p.fgTertiary));
+      meta = SizedBox(
+        width: 12,
+        height: 12,
+        child: CircularProgressIndicator(strokeWidth: 1.5, color: p.fgTertiary),
+      );
     } else if (showTime) {
-      meta = Text(formatTime(message.createdAt), style: PTypo.caption2.copyWith(color: p.fgTertiary, fontWeight: FontWeight.w500));
+      meta = Text(
+        formatTime(message.createdAt),
+        style: PTypo.caption2.copyWith(
+          color: p.fgTertiary,
+          fontWeight: FontWeight.w500,
+        ),
+      );
     } else {
       meta = const SizedBox.shrink();
     }
@@ -413,12 +524,19 @@ class _Bubble extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(top: topGap),
       child: Row(
-        mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: mine
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: mine
             ? [meta, const SizedBox(width: 6), bubble]
             : [
-                SizedBox(width: 32, child: showAvatar ? PAvatar(imageUrl: partnerImage, name: partner, size: 30) : null),
+                SizedBox(
+                  width: 32,
+                  child: showAvatar
+                      ? PAvatar(imageUrl: partnerImage, name: partner, size: 30)
+                      : null,
+                ),
                 const SizedBox(width: 6),
                 bubble,
                 const SizedBox(width: 6),

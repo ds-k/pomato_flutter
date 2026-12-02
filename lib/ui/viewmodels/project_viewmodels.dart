@@ -36,15 +36,14 @@ class FeedState {
     String? error,
     bool clearError = false,
     bool? initialized,
-  }) =>
-      FeedState(
-        items: items ?? this.items,
-        nextCursor: clearCursor ? null : (nextCursor ?? this.nextCursor),
-        loading: loading ?? this.loading,
-        loadingMore: loadingMore ?? this.loadingMore,
-        error: clearError ? null : (error ?? this.error),
-        initialized: initialized ?? this.initialized,
-      );
+  }) => FeedState(
+    items: items ?? this.items,
+    nextCursor: clearCursor ? null : (nextCursor ?? this.nextCursor),
+    loading: loading ?? this.loading,
+    loadingMore: loadingMore ?? this.loadingMore,
+    error: clearError ? null : (error ?? this.error),
+    initialized: initialized ?? this.initialized,
+  );
 }
 
 /// 홈/검색 의뢰 피드 (카테고리·검색어 조합별 커서 페이지네이션)
@@ -65,12 +64,22 @@ class FeedViewModel extends Notifier<FeedState> {
   Future<void> refresh() async {
     state = state.copyWith(loading: true, clearError: true);
     try {
-      final page = await ref.read(projectRepositoryProvider).list(category: arg.category, query: arg.query);
+      final page = await ref
+          .read(projectRepositoryProvider)
+          .list(category: arg.category, query: arg.query);
       if (!ref.mounted) return;
-      state = FeedState(items: page.items, nextCursor: page.nextCursor, initialized: true);
+      state = FeedState(
+        items: page.items,
+        nextCursor: page.nextCursor,
+        initialized: true,
+      );
     } catch (e) {
       if (!ref.mounted) return;
-      state = state.copyWith(loading: false, error: e.toString(), initialized: true);
+      state = state.copyWith(
+        loading: false,
+        error: e.toString(),
+        initialized: true,
+      );
     }
   }
 
@@ -80,7 +89,11 @@ class FeedViewModel extends Notifier<FeedState> {
     try {
       final page = await ref
           .read(projectRepositoryProvider)
-          .list(category: arg.category, query: arg.query, cursor: state.nextCursor);
+          .list(
+            category: arg.category,
+            query: arg.query,
+            cursor: state.nextCursor,
+          );
       if (!ref.mounted) return;
       state = state.copyWith(
         items: [...state.items, ...page.items],
@@ -94,34 +107,40 @@ class FeedViewModel extends Notifier<FeedState> {
   }
 }
 
-final feedProvider =
-    NotifierProvider.autoDispose.family<FeedViewModel, FeedState, FeedQuery>(FeedViewModel.new);
+final feedProvider = NotifierProvider.autoDispose
+    .family<FeedViewModel, FeedState, FeedQuery>(FeedViewModel.new);
 
-final projectDetailProvider = FutureProvider.autoDispose.family<ProjectDetail, String>((ref, id) {
-  ref.watch(myIdProvider);
-  return ref.read(projectRepositoryProvider).get(id);
-});
+final projectDetailProvider = FutureProvider.autoDispose
+    .family<ProjectDetail, String>((ref, id) {
+      ref.watch(myIdProvider);
+      return ref.read(projectRepositoryProvider).get(id);
+    });
 
 /// type: client(올린 의뢰) | freelancer(맡은 작업) | liked(관심)
-final myProjectsProvider = FutureProvider.autoDispose.family<List<ProjectItem>, String>((ref, type) {
-  if (ref.watch(myIdProvider) == null) return const [];
-  return ref.read(projectRepositoryProvider).mine(type);
-});
+final myProjectsProvider = FutureProvider.autoDispose
+    .family<List<ProjectItem>, String>((ref, type) {
+      if (ref.watch(myIdProvider) == null) return const [];
+      return ref.read(projectRepositoryProvider).mine(type);
+    });
 
 final myProposalsProvider = FutureProvider.autoDispose<List<Proposal>>((ref) {
   if (ref.watch(myIdProvider) == null) return const [];
   return ref.read(projectRepositoryProvider).myProposals();
 });
 
-final projectProposalsProvider = FutureProvider.autoDispose.family<List<Proposal>, String>((ref, projectId) {
-  return ref.read(projectRepositoryProvider).proposals(projectId);
-});
+final projectProposalsProvider = FutureProvider.autoDispose
+    .family<List<Proposal>, String>((ref, projectId) {
+      return ref.read(projectRepositoryProvider).proposals(projectId);
+    });
 
-final userProfileProvider = FutureProvider.autoDispose.family<UserProfile, String>((ref, userId) {
-  return ref.read(userRepositoryProvider).getProfile(userId);
-});
+final userProfileProvider = FutureProvider.autoDispose
+    .family<UserProfile, String>((ref, userId) {
+      return ref.read(userRepositoryProvider).getProfile(userId);
+    });
 
-final chatRoomsProvider = FutureProvider.autoDispose<List<ChatRoomSummary>>((ref) {
+final chatRoomsProvider = FutureProvider.autoDispose<List<ChatRoomSummary>>((
+  ref,
+) {
   if (ref.watch(myIdProvider) == null) return const [];
   return ref.read(chatRepositoryProvider).rooms();
 });

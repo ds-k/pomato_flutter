@@ -9,7 +9,7 @@ class Tokens {
 /// 토큰을 메모리 + 보안 저장소에 보관
 class TokenStorage {
   TokenStorage([FlutterSecureStorage? storage])
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
   static const _kAccess = 'access_token';

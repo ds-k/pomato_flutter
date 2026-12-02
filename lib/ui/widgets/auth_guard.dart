@@ -14,7 +14,12 @@ Future<bool> ensureLoggedIn(BuildContext context, WidgetRef ref) async {
 
 /// 비로그인 상태의 탭 화면
 class LoginRequiredView extends StatelessWidget {
-  const LoginRequiredView({super.key, required this.title, required this.description, this.icon = Icons.lock_rounded});
+  const LoginRequiredView({
+    super.key,
+    required this.title,
+    required this.description,
+    this.icon = Icons.lock_rounded,
+  });
 
   final String title;
   final String description;

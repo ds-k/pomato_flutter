@@ -29,10 +29,19 @@ class CategoryThumb extends StatelessWidget {
               child: Container(
                 width: size,
                 height: size,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: PEdge.of(category.color, amount: 0.12)),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: PEdge.of(category.color, amount: 0.12),
+                ),
               ),
             ),
-            Center(child: Icon(category.icon, color: Colors.white, size: size * 0.44)),
+            Center(
+              child: Icon(
+                category.icon,
+                color: Colors.white,
+                size: size * 0.44,
+              ),
+            ),
           ],
         ),
       ),
@@ -42,7 +51,12 @@ class CategoryThumb extends StatelessWidget {
 
 /// 홈 피드 / 내 작업 목록 공통 아이템
 class ProjectListTile extends StatelessWidget {
-  const ProjectListTile({super.key, required this.project, required this.onTap, this.showStatus = false});
+  const ProjectListTile({
+    super.key,
+    required this.project,
+    required this.onTap,
+    this.showStatus = false,
+  });
 
   final ProjectItem project;
   final VoidCallback onTap;
@@ -59,7 +73,10 @@ class ProjectListTile extends StatelessWidget {
       pressedScale: 0.98,
       semanticLabel: '${pr.title}, ${formatWon(pr.budget)}',
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: PSpace.gutter, vertical: 14),
+        padding: const EdgeInsets.symmetric(
+          horizontal: PSpace.gutter,
+          vertical: 14,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -71,9 +88,20 @@ class ProjectListTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(pr.title, style: PTypo.bodyStrong.copyWith(color: p.fg, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(
+                      pr.title,
+                      style: PTypo.bodyStrong.copyWith(
+                        color: p.fg,
+                        height: 1.3,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     const SizedBox(height: 3),
-                    Text('${pr.category.label} · ${timeAgo(pr.createdAt)}', style: PTypo.footnote.c(p.fgSecondary)),
+                    Text(
+                      '${pr.category.label} · ${timeAgo(pr.createdAt)}',
+                      style: PTypo.footnote.c(p.fgSecondary),
+                    ),
                     const Spacer(),
                     Row(
                       children: [
@@ -81,22 +109,41 @@ class ProjectListTile extends StatelessWidget {
                           PBadge(pr.status.label, tone: pr.status.tone),
                           const SizedBox(width: 6),
                         ],
-                        Text(formatWon(pr.budget), style: PTypo.headline.c(p.fg)),
+                        Text(
+                          formatWon(pr.budget),
+                          style: PTypo.headline.c(p.fg),
+                        ),
                         if (pr.negotiable) ...[
                           const SizedBox(width: 5),
                           Text('협의', style: PTypo.caption.c(p.fgBrand)),
                         ],
                         const Spacer(),
-                        if (dday != null) PBadge(dday, tone: dday == 'D-Day' ? PBadgeTone.danger : PBadgeTone.neutral),
+                        if (dday != null)
+                          PBadge(
+                            dday,
+                            tone: dday == 'D-Day'
+                                ? PBadgeTone.danger
+                                : PBadgeTone.neutral,
+                          ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        _Counter(icon: Icons.person_rounded, count: pr.proposalCount, label: '지원'),
-                        _Counter(icon: Icons.chat_bubble_rounded, count: pr.chatCount, label: '채팅'),
                         _Counter(
-                          icon: pr.isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                          icon: Icons.person_rounded,
+                          count: pr.proposalCount,
+                          label: '지원',
+                        ),
+                        _Counter(
+                          icon: Icons.chat_bubble_rounded,
+                          count: pr.chatCount,
+                          label: '채팅',
+                        ),
+                        _Counter(
+                          icon: pr.isLiked
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
                           count: pr.likeCount,
                           label: '관심',
                           color: pr.isLiked ? p.primary : null,
@@ -115,7 +162,12 @@ class ProjectListTile extends StatelessWidget {
 }
 
 class _Counter extends StatelessWidget {
-  const _Counter({required this.icon, required this.count, required this.label, this.color});
+  const _Counter({
+    required this.icon,
+    required this.count,
+    required this.label,
+    this.color,
+  });
 
   final IconData icon;
   final int count;
@@ -131,11 +183,13 @@ class _Counter extends StatelessWidget {
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.only(right: 10),
-        child: Row(children: [
-          Icon(icon, size: 13, color: color ?? p.fgTertiary),
-          const SizedBox(width: 3),
-          Text('$count', style: PTypo.caption.c(p.fgSecondary)),
-        ]),
+        child: Row(
+          children: [
+            Icon(icon, size: 13, color: color ?? p.fgTertiary),
+            const SizedBox(width: 3),
+            Text('$count', style: PTypo.caption.c(p.fgSecondary)),
+          ],
+        ),
       ),
     );
   }

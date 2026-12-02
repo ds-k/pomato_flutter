@@ -31,9 +31,14 @@ class SessionViewModel extends Notifier<SessionState> {
   TokenStorage get _storage => ref.read(tokenStorageProvider);
 
   /// google_sign_in 7: 앱 생명주기 동안 initialize 는 한 번만
-  Future<void> _ensureGoogle() => _googleInit ??= GoogleSignIn.instance.initialize(
-        clientId: AppConfig.googleIosClientId.isEmpty ? null : AppConfig.googleIosClientId,
-        serverClientId: AppConfig.googleServerClientId.isEmpty ? null : AppConfig.googleServerClientId,
+  Future<void> _ensureGoogle() =>
+      _googleInit ??= GoogleSignIn.instance.initialize(
+        clientId: AppConfig.googleIosClientId.isEmpty
+            ? null
+            : AppConfig.googleIosClientId,
+        serverClientId: AppConfig.googleServerClientId.isEmpty
+            ? null
+            : AppConfig.googleServerClientId,
       );
 
   /// 앱 시작 시 저장된 토큰으로 세션 복원
@@ -68,23 +73,31 @@ class SessionViewModel extends Notifier<SessionState> {
     try {
       account = await google.authenticate();
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) throw Exception('로그인이 취소되었어요');
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw Exception('로그인이 취소되었어요');
+      }
       rethrow;
     }
     final idToken = account.authentication.idToken;
     if (idToken == null) throw Exception('Google 인증 정보를 가져오지 못했어요');
-    final tokens = await ref.read(authRepositoryProvider).socialLogin(idToken, 'google');
+    final tokens = await ref
+        .read(authRepositoryProvider)
+        .socialLogin(idToken, 'google');
     await _completeLogin(tokens);
   }
 
   Future<void> signInWithApple() async {
-    final credential = await SignInWithApple.getAppleIDCredential(scopes: [
-      AppleIDAuthorizationScopes.email,
-      AppleIDAuthorizationScopes.fullName,
-    ]);
+    final credential = await SignInWithApple.getAppleIDCredential(
+      scopes: [
+        AppleIDAuthorizationScopes.email,
+        AppleIDAuthorizationScopes.fullName,
+      ],
+    );
     final token = credential.identityToken;
     if (token == null) throw Exception('Apple 인증 정보를 가져오지 못했어요');
-    final tokens = await ref.read(authRepositoryProvider).socialLogin(token, 'apple');
+    final tokens = await ref
+        .read(authRepositoryProvider)
+        .socialLogin(token, 'apple');
     await _completeLogin(tokens);
   }
 
@@ -101,15 +114,24 @@ class SessionViewModel extends Notifier<SessionState> {
     } catch (_) {}
   }
 
-  Future<void> updateMe({String? nickname, String? bio, String? role, List<String>? skills}) async {
-    final me = await ref.read(userRepositoryProvider).updateMe(nickname: nickname, bio: bio, role: role, skills: skills);
+  Future<void> updateMe({
+    String? nickname,
+    String? bio,
+    String? role,
+    List<String>? skills,
+  }) async {
+    final me = await ref
+        .read(userRepositoryProvider)
+        .updateMe(nickname: nickname, bio: bio, role: role, skills: skills);
     state = SessionState(SessionStatus.authenticated, me);
   }
 
   Future<void> logout() async {
     final refresh = _storage.current?.refreshToken;
     if (refresh != null) await ref.read(authRepositoryProvider).logout(refresh);
-    if (_googleInit != null) unawaited(GoogleSignIn.instance.signOut().catchError((_) {}));
+    if (_googleInit != null) {
+      unawaited(GoogleSignIn.instance.signOut().catchError((_) {}));
+    }
     await _storage.clear();
     state = const SessionState(SessionStatus.guest);
     _goToLogin();
@@ -125,7 +147,10 @@ class SessionViewModel extends Notifier<SessionState> {
   void _goToLogin({String? message}) {
     final nav = navigatorKey.currentState;
     if (nav == null) return;
-    nav.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginPage()), (_) => false);
+    nav.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (_) => false,
+    );
     if (message != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final ctx = navigatorKey.currentContext;
@@ -135,7 +160,11 @@ class SessionViewModel extends Notifier<SessionState> {
   }
 }
 
-final sessionProvider = NotifierProvider<SessionViewModel, SessionState>(SessionViewModel.new);
+final sessionProvider = NotifierProvider<SessionViewModel, SessionState>(
+  SessionViewModel.new,
+);
 
 /// 로그인한 내 id (비로그인 null)
-final myIdProvider = Provider<String?>((ref) => ref.watch(sessionProvider).me?.id);
+final myIdProvider = Provider<String?>(
+  (ref) => ref.watch(sessionProvider).me?.id,
+);
