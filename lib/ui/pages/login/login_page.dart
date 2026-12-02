@@ -1,19 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:pomato_flutter/constant/colors.dart';
-import 'package:pomato_flutter/ui/pages/layout/layout_page.dart';
-import 'package:pomato_flutter/ui/pages/login/widget/login_bottom_sheet.dart';
 
-class CarouselItem {
-  final String imagePath;
-  final String description;
+import '../../../design/design.dart';
+import '../layout/layout_page.dart';
+import 'widget/login_bottom_sheet.dart';
+import 'widget/onboarding_illustrations.dart';
+
+class _Slide {
+  const _Slide(this.illustration, this.title, this.description);
+  final Widget illustration;
   final String title;
-
-  CarouselItem({
-    required this.imagePath,
-    required this.description,
-    required this.title,
-  });
+  final String description;
 }
 
 class LoginPage extends StatefulWidget {
@@ -24,36 +20,26 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
+  final _pageController = PageController();
+  int _current = 0;
 
-  final List<CarouselItem> _carouselItems = [
-    CarouselItem(
-      imagePath: 'assets/images/login/carousel_1.png',
-      title: '내 주변 포마토를\n지도에서 한번에 조회',
-      description: '포마토는 이사시 발생하는 물건을\n일괄 판매할 수 있는 플랫폼입니다',
+  static const _slides = [
+    _Slide(
+      OnboardingProjects(),
+      '작은 일도 부담 없이\n맡겨보세요',
+      '로고, 상세페이지, 간단한 개발까지\n소규모 외주를 쉽고 빠르게',
     ),
-    CarouselItem(
-      imagePath: 'assets/images/login/carousel_2.png',
-      title: '열린집',
-      description: '포마토는 이사시 발생하는 물건을\n일괄 판매할 수 있는 플랫폼입니다',
+    _Slide(
+      OnboardingMatch(),
+      '내 일에 딱 맞는\n프리랜서를 만나요',
+      '지원서와 후기를 비교하고\n채팅으로 바로 이야기해요',
     ),
-    CarouselItem(
-      imagePath: 'assets/images/login/carousel_3.png',
-      title: '열린집',
-      description: '포마토는 이사시 발생하는 물건을\n일괄 판매할 수 있는 플랫폼입니다',
+    _Slide(
+      OnboardingDone(),
+      '완료까지\n포마토가 함께해요',
+      '진행 상황을 한눈에 보고\n끝나면 서로 후기를 남겨요',
     ),
   ];
-
-  void _showLoginBottomSheet() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => const LoginBottomSheet(),
-    );
-  }
 
   @override
   void dispose() {
@@ -70,44 +56,24 @@ class _LoginPageState extends State<LoginPage> {
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentPage = index;
-                  });
-                },
-                itemCount: _carouselItems.length,
-                itemBuilder: (context, index) {
-                  final item = _carouselItems[index];
+                onPageChanged: (i) => setState(() => _current = i),
+                itemCount: _slides.length,
+                itemBuilder: (context, i) {
+                  final s = _slides[i];
                   return Padding(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SizedBox(height: 60),
-                        Image.asset(
-                          item.imagePath,
-                          height: 200,
-                        ),
-                        const SizedBox(height: 20),
+                        s.illustration,
+                        const SizedBox(height: 32),
+                        Text(s.title, style: PTypo.title2, textAlign: TextAlign.center),
+                        const SizedBox(height: 10),
                         Text(
-                          item.title,
-                          style: const TextStyle(
-                            color: AppColors.black,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          s.description,
+                          style: PTypo.body1.copyWith(color: PColors.fgNeutralMuted),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          item.description,
-                          style: const TextStyle(
-                            color: AppColors.darkGray,
-                            fontSize: 16,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 20),
                       ],
                     ),
                   );
@@ -117,61 +83,36 @@ class _LoginPageState extends State<LoginPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
-                _carouselItems.length,
-                (index) => AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  width: _currentPage == index ? 20 : 8,
-                  height: 8,
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                _slides.length,
+                (i) => AnimatedContainer(
+                  duration: PMotion.normal,
+                  width: _current == i ? 18 : 6,
+                  height: 6,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
                   decoration: BoxDecoration(
-                    borderRadius:
-                        BorderRadius.circular(_currentPage == index ? 4 : 100),
-                    color: _currentPage == index
-                        ? AppColors.mainOrange
-                        : AppColors.lightGray,
+                    borderRadius: BorderRadius.circular(PRadius.full),
+                    color: _current == i ? PColors.primary : PColors.strokeNeutral,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 32),
             Padding(
-              padding: const EdgeInsets.all(20),
-              child: ElevatedButton(
-                onPressed: _showLoginBottomSheet,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.black,
-                  foregroundColor: AppColors.white,
-                  minimumSize: const Size(double.infinity, 50),
-                ),
-                child: const Text(
-                  '로그인하기',
-                  style: TextStyle(
-                    fontSize: 16,
-                    // fontWeight: FontWeight.bold,
-                  ),
-                ),
+              padding: const EdgeInsets.symmetric(horizontal: PSpace.gutter),
+              child: PButton(label: '시작하기', onPressed: () => showLoginBottomSheet(context)),
+            ),
+            const SizedBox(height: 8),
+            PButton(
+              label: '먼저 둘러볼게요',
+              variant: PButtonVariant.ghost,
+              size: PButtonSize.medium,
+              expand: false,
+              onPressed: () => Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const LayoutPage()),
+                (_) => false,
               ),
             ),
-            GestureDetector(
-              onTap: () {
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const LayoutPage(),
-                  ),
-                  (route) => false,
-                );
-              },
-              child: const Text(
-                '열린집 둘러보기',
-                style: TextStyle(
-                  fontSize: 12,
-                  decoration: TextDecoration.underline,
-                  decorationColor: AppColors.darkGray,
-                  color: AppColors.darkGray,
-                ),
-              ),
-            ),
+            const SizedBox(height: 12),
           ],
         ),
       ),

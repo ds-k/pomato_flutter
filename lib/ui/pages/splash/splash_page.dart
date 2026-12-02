@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:pomato_flutter/constant/colors.dart';
-import 'package:pomato_flutter/ui/pages/login/login_page.dart';
 
-class SplashPage extends StatefulWidget {
+import '../../../design/design.dart';
+import '../../viewmodels/session_viewmodel.dart';
+import '../layout/layout_page.dart';
+import '../login/login_page.dart';
+
+class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
 
   @override
-  State<SplashPage> createState() => _SplashPageState();
+  ConsumerState<SplashPage> createState() => _SplashPageState();
 }
 
-class _SplashPageState extends State<SplashPage> {
+class _SplashPageState extends ConsumerState<SplashPage> {
   @override
   void initState() {
     super.initState();
@@ -18,31 +22,26 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _init() async {
-    await Future.delayed(const Duration(seconds: 2));
+    await Future.wait([
+      ref.read(sessionProvider.notifier).restore(),
+      Future.delayed(const Duration(milliseconds: 1200)),
+    ]);
     if (!mounted) return;
-
-    // TODO: 여기에 유저 로그인 정보 확인 (하단 checkUserLoginStatus 함수 구현)
-    _checkUserLoginStatus();
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const LoginPage()),
+    final loggedIn = ref.read(sessionProvider).isLoggedIn;
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        transitionDuration: PMotion.normal,
+        pageBuilder: (_, __, ___) => loggedIn ? const LayoutPage() : const LoginPage(),
+        transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+      ),
     );
-  }
-
-  Future<void> _checkUserLoginStatus() async {
-    // TODO: 유저 로그인 상태 확인 로직을 여기에 구현
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        color: AppColors.mainOrange,
-        child: Center(
-          child: SvgPicture.asset('assets/images/splash/splash_logo.svg'),
-        ),
-      ),
+      backgroundColor: PColors.primary,
+      body: Center(child: SvgPicture.asset('assets/images/splash/splash_logo.svg')),
     );
   }
 }

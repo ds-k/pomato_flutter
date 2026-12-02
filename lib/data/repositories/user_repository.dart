@@ -1,62 +1,50 @@
 import 'package:dio/dio.dart';
-import '../models/user_model.dart';
+
+import '../../core/api_client.dart';
+import '../models/user.dart';
 
 abstract class IUserRepository {
-  Future<UserModel> getUserProfile();
-  Future<UserModel> updateUserProfile(UserModel user);
+  Future<Me> getMe();
+  Future<Me> updateMe({String? nickname, String? bio, String? role, List<String>? skills});
+  Future<UserProfile> getProfile(String userId);
 }
 
 class UserRepository implements IUserRepository {
+  UserRepository(this._dio);
   final Dio _dio;
-  final String _baseUrl;
-
-  UserRepository({
-    Dio? dio,
-    String? baseUrl,
-  })  : _dio = dio ?? Dio(),
-        _baseUrl = baseUrl ?? 'YOUR_NEST_SERVER_URL';
 
   @override
-  Future<UserModel> getUserProfile() async {
+  Future<Me> getMe() async {
     try {
-      final response = await _dio.get('$_baseUrl/users/profile');
-
-      return UserModel(
-        id: response.data['id'],
-        name: response.data['name'],
-        profileImage: response.data['profileImage'],
-        abilities: response.data['abilities'],
-        interests: response.data['interests'],
-        createdAt: DateTime.parse(response.data['createdAt']),
-        updatedAt: DateTime.parse(response.data['updatedAt']),
-      );
+      final res = await _dio.get('/users/me');
+      return Me.fromJson(res.data as Map<String, dynamic>);
     } catch (e) {
-      throw Exception('사용자 정보 조회 실패: $e');
+      throw ApiException.from(e);
     }
   }
 
   @override
-  Future<UserModel> updateUserProfile(UserModel user) async {
+  Future<Me> updateMe({String? nickname, String? bio, String? role, List<String>? skills}) async {
     try {
-      final response = await _dio.put(
-        '$_baseUrl/users/profile',
-        data: {
-          'name': user.name,
-          'profileImage': user.profileImage,
-        },
-      );
-
-      return UserModel(
-        id: response.data['id'],
-        name: response.data['name'],
-        profileImage: response.data['profileImage'],
-        abilities: response.data['abilities'],
-        interests: response.data['interests'],
-        createdAt: DateTime.parse(response.data['createdAt']),
-        updatedAt: DateTime.parse(response.data['updatedAt']),
-      );
+      final res = await _dio.patch('/users/me', data: {
+        if (nickname != null) 'nickname': nickname,
+        if (bio != null) 'bio': bio,
+        if (role != null) 'role': role,
+        if (skills != null) 'skills': skills,
+      });
+      return Me.fromJson(res.data as Map<String, dynamic>);
     } catch (e) {
-      throw Exception('사용자 정보 업데이트 실패: $e');
+      throw ApiException.from(e);
+    }
+  }
+
+  @override
+  Future<UserProfile> getProfile(String userId) async {
+    try {
+      final res = await _dio.get('/users/$userId');
+      return UserProfile.fromJson(res.data as Map<String, dynamic>);
+    } catch (e) {
+      throw ApiException.from(e);
     }
   }
 }

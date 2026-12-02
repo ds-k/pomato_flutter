@@ -1,37 +1,39 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pomato_flutter/data/repositories/user_repository.dart';
-import 'package:pomato_flutter/ui/viewmodels/auth_viewmodel.dart';
+
+import '../../core/api_client.dart';
+import '../../core/token_storage.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/chat_repository.dart';
+import '../../data/repositories/project_repository.dart';
+import '../../data/repositories/user_repository.dart';
+import '../viewmodels/session_viewmodel.dart';
 
-final authRepositoryProvider = Provider<IAuthRepository>((ref) {
-  return AuthRepository(dio: ref.read(dioProvider));
-});
+/// 세션 만료 시 로그인 화면으로 보내기 위한 전역 네비게이터
+final navigatorKey = GlobalKey<NavigatorState>();
 
-final userRepositoryProvider = Provider<IUserRepository>((ref) {
-  return UserRepository(dio: ref.read(dioProvider));
-});
+final tokenStorageProvider = Provider<TokenStorage>((ref) => TokenStorage());
 
 final dioProvider = Provider<Dio>((ref) {
-  final dio = Dio(BaseOptions(
-    baseUrl: const String.fromEnvironment("API_SERVER_URL"),
-    connectTimeout: const Duration(seconds: 5),
-    receiveTimeout: const Duration(seconds: 3),
-  ));
-
-  dio.interceptors.add(InterceptorsWrapper(
-    onRequest: (options, handler) {
-      options.headers['Authorization'] =
-          'Bearer ${ref.read(authViewModelProvider).accessToken}';
-      return handler.next(options);
-    },
-    onError: (error, handler) {
-      if (error.response?.statusCode == 401) {
-        ref.read(authViewModelProvider.notifier).refreshToken();
-      }
-      return handler.next(error);
-    },
-  ));
-
-  return dio;
+  return createApiDio(
+    storage: ref.read(tokenStorageProvider),
+    onSessionExpired: () => ref.read(sessionProvider.notifier).onExpired(),
+  );
 });
+
+final authRepositoryProvider = Provider<IAuthRepository>(
+  (ref) => AuthRepository(ref.read(dioProvider)),
+);
+
+final userRepositoryProvider = Provider<IUserRepository>(
+  (ref) => UserRepository(ref.read(dioProvider)),
+);
+
+final projectRepositoryProvider = Provider<IProjectRepository>(
+  (ref) => ProjectRepository(ref.read(dioProvider)),
+);
+
+final chatRepositoryProvider = Provider<IChatRepository>(
+  (ref) => ChatRepository(ref.read(dioProvider)),
+);

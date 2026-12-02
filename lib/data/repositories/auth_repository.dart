@@ -1,67 +1,47 @@
 import 'package:dio/dio.dart';
-import '../models/auth_model.dart';
+
+import '../../core/api_client.dart';
+import '../../core/token_storage.dart';
 
 abstract class IAuthRepository {
-  Future<AuthModel> socialLogin(String token, String provider);
-  Future<AuthModel> refreshToken(String refreshToken);
+  Future<Tokens> socialLogin(String token, String provider);
+  Future<Tokens> devLogin(String email);
   Future<void> logout(String refreshToken);
 }
 
 class AuthRepository implements IAuthRepository {
+  AuthRepository(this._dio);
   final Dio _dio;
-  final String _baseUrl;
-
-  AuthRepository({
-    Dio? dio,
-    String? baseUrl,
-  })  : _dio = dio ?? Dio(),
-        _baseUrl = const String.fromEnvironment("API_SERVER_URL");
 
   @override
-  Future<AuthModel> socialLogin(String token, String provider) async {
+  Future<Tokens> socialLogin(String token, String provider) async {
     try {
-      final response = await _dio.post(
-        '$_baseUrl/auth/social-login',
-        data: {
-          'token': token,
-          'provider': provider,
-        },
-      );
-
-      return AuthModel(
-        accessToken: response.data['access_token'],
-        refreshToken: response.data['refresh_token'],
-        provider: provider,
-      );
+      final res = await _dio.post('/auth/social-login', data: {
+        'token': token,
+        'provider': provider,
+      });
+      return tokensFromJson(res.data as Map<String, dynamic>);
     } catch (e) {
-      throw Exception('소셜 로그인 실패: $e');
+      throw ApiException.from(e);
     }
   }
 
   @override
-  Future<AuthModel> refreshToken(String refreshToken) async {
+  Future<Tokens> devLogin(String email) async {
     try {
-      final response = await _dio.post(
-        '$_baseUrl/auth/refresh',
-        data: {
-          'refreshToken': refreshToken,
-        },
-      );
-
-      return AuthModel(
-        accessToken: response.data['access_token'],
-        refreshToken: response.data['refresh_token'],
-        provider: response.data['provider'],
-      );
+      final res = await _dio.post('/auth/dev-login', data: {'email': email});
+      return tokensFromJson(res.data as Map<String, dynamic>);
     } catch (e) {
-      throw Exception('토큰 갱신 실패: $e');
+      throw ApiException.from(e);
     }
   }
 
   @override
   Future<void> logout(String refreshToken) async {
-    await _dio.post('$_baseUrl/auth/logout', data: {
-      'refreshToken': refreshToken,
-    });
+    try {
+      await _dio.post('/auth/logout', data: {'refreshToken': refreshToken});
+    } catch (_) {
+      // 서버 로그아웃 실패해도 로컬 세션은 정리한다
+    }
   }
 }

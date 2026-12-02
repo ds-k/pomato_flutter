@@ -1,46 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pomato_flutter/ui/pages/splash/splash_page.dart';
 
-import 'constant/colors.dart';
+import 'design/design.dart';
+import 'ui/pages/splash/splash_page.dart';
+import 'ui/providers/providers.dart';
 
 void main() {
-  print(const String.fromEnvironment('ENV_SAMPLE'));
-  runApp(const ProviderScope(child: MyApp()));
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
+  runApp(const ProviderScope(child: PomatoApp()));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class PomatoApp extends StatelessWidget {
+  const PomatoApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'pomato_flutter',
-      theme: ThemeData(
-        fontFamily: 'Pretendard',
-        scaffoldBackgroundColor: AppColors.white,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: AppColors.white,
-          elevation: 0,
+      title: '포마토',
+      debugShowCheckedModeBanner: false,
+      navigatorKey: navigatorKey,
+      theme: buildPomatoTheme(),
+      builder: (context, child) => MediaQuery(
+        // 시스템 글꼴 크기는 반영하되 레이아웃이 깨지지 않도록 상한
+        data: MediaQuery.of(context).copyWith(
+          textScaler: MediaQuery.of(context).textScaler.clamp(maxScaleFactor: 1.3),
         ),
-        bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-          backgroundColor: AppColors.white,
-          selectedItemColor: AppColors.black,
-          unselectedItemColor: AppColors.darkGray,
-          selectedLabelStyle: TextStyle(
-            fontFamily: 'Pretendard',
-            fontWeight: FontWeight.w600,
-          ),
-          unselectedLabelStyle: TextStyle(
-            fontFamily: 'Pretendard',
-            fontWeight: FontWeight.normal,
-          ),
-        ),
-        textSelectionTheme: TextSelectionThemeData(
-          cursorColor: AppColors.black,
-          selectionColor: const Color.fromARGB(34, 23, 23, 23),
-          selectionHandleColor: AppColors.black,
-        ),
+        child: child!,
       ),
       home: const SplashPage(),
     );
